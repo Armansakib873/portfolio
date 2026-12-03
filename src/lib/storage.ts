@@ -20,4 +20,5 @@ export const KEYS = {
   mode: 'forge:mode',
   tier: 'forge:tier',
   sound: 'forge:sound',
+  bench: 'forge:bench',
 } as const;

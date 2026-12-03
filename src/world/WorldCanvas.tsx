@@ -3,9 +3,12 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { AgXToneMapping, type WebGLRenderer } from 'three';
 import { TIER_SETTINGS } from '../lib/device';
 import { useQuality } from '../state/useQuality';
-import { bootLog, bootReady } from '../ui/bootScreen';
+import { bootLog } from '../ui/bootScreen';
+import { BootBenchmark } from './BootBenchmark';
 import { CameraRig } from './CameraRig';
 import { Environment } from './Environment';
+import { CoreGlow } from './fx/CoreGlow';
+import { Core } from './objects/Core';
 import { Lighting } from './Lighting';
 import { PostFX } from './PostFX';
 import { Swarm } from './particles/Swarm';
@@ -28,8 +31,6 @@ function onCreated(gl: WebGLRenderer) {
     // A second loss in one session means the GPU is struggling: go 2D.
     if (contextLosses >= 2) useQuality.getState().setMode('simple');
   });
-  // Wait two frames so the first real frame is on screen before ENTER appears.
-  requestAnimationFrame(() => requestAnimationFrame(bootReady));
 }
 
 function usePageVisible(): boolean {
@@ -59,9 +60,12 @@ export function WorldCanvas() {
     >
       <Environment />
       <Lighting />
+      <Core />
+      <CoreGlow />
       <Placeholders />
       <Swarm />
       <CameraRig />
+      <BootBenchmark />
       <PostFX tier={tier} />
       {DevTools && (
         <Suspense fallback={null}>

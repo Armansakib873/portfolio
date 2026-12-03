@@ -21,7 +21,8 @@ void main() {
   // Fake depth of field: out-of-focus particles grow and fade (constant energy).
   float coc = abs(depth - uFocus) * uDof;
   float px = uSize * projectionMatrix[1][1] * uViewportHeight * 0.5 / depth;
-  gl_PointSize = max(px * (1.0 + coc), 1.0);
+  // Cap the bokeh so dust right in front of the camera can't fill the screen.
+  gl_PointSize = clamp(px * (1.0 + coc), 1.0, 28.0);
   vAlpha = 1.0 / ((1.0 + coc) * (1.0 + coc));
 
   float nearPointer = 1.0 - smoothstep(0.0, uPointerRadius * 1.6, distance(pos.xyz, uPointer));

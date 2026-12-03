@@ -12,50 +12,54 @@ function trackErrors(page: Page): string[] {
 const frames = (page: Page) =>
   page.evaluate(() => Number(document.documentElement.dataset.frames ?? 0));
 
-test('3D world boots, swarm simulates, navigation works', async ({ page }, info) => {
+test('boot converges into the core, enter builds the Core Hall', async ({ page }, info) => {
   const errors = trackErrors(page);
   await page.goto('/');
 
   // Prerendered content is in the HTML before any JS runs.
   await expect(page.locator('#root h1')).toContainText('Arman Hossen');
 
+  // Benchmark settles a tier, the backdrop fades, the swarm compresses into the core.
+  await expect(page.locator('html')).toHaveClass(/world-ready/, { timeout: 30_000 });
+  await expect(page.locator('#boot-log')).toContainText('GPU PROFILE');
   const enter = page.locator('#boot-enter');
   await expect(enter).toBeVisible({ timeout: 30_000 });
-  await enter.click();
+  await page.screenshot({ path: info.outputPath('boot-converged.png') });
 
+  await enter.click();
   await expect.poll(() => frames(page), { timeout: 30_000 }).toBeGreaterThan(60);
   const particles = await page.evaluate(() => Number(document.documentElement.dataset.particles));
   expect(particles).toBeGreaterThan(1000);
+  expect(await page.evaluate(() => document.documentElement.dataset.tier)).toMatch(
+    /high|medium|low/,
+  );
 
-  await page.waitForTimeout(3500);
-  await page.screenshot({ path: info.outputPath('swarm-sphere.png') });
+  await page.mouse.move(5, 5); // keep the cursor force field away from the text
+  await page.waitForTimeout(4500);
+  await page.screenshot({ path: info.outputPath('hub.png') });
 
-  // Pointer force field + shockwave.
-  await page.mouse.move(640, 300);
-  await page.mouse.move(700, 320, { steps: 8 });
-  await page.mouse.click(660, 330);
-  await page.waitForTimeout(400);
-  await page.screenshot({ path: info.outputPath('swarm-shockwave.png') });
+  // Core pulse (Space) rolls a shockwave + floor ripple through the hall.
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(450);
+  await page.screenshot({ path: info.outputPath('hub-pulse.png') });
 
-  // Later demo shapes (cube, name text).
-  await page.waitForTimeout(5500);
-  await page.screenshot({ path: info.outputPath('swarm-cube.png') });
-  await page.waitForTimeout(6000);
-  await page.screenshot({ path: info.outputPath('swarm-name.png') });
+  // Clicking the core also pulses.
+  await page.waitForTimeout(1500);
+  await page.mouse.click(640, 330);
 
   // Keyboard navigation updates the URL.
   await page.keyboard.press('2');
   await expect(page).toHaveURL(/\/assembly$/);
   await page.goBack();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/:\d+\/$/);
 
   expect(errors).toEqual([]);
 });
 
-test('quality tier change resizes the swarm live', async ({ page }) => {
+test('quality tier change resizes the swarm live', async ({ page }, info) => {
   const errors = trackErrors(page);
   await page.goto('/');
-  await page.locator('#boot-enter').click({ timeout: 30_000 });
+  await page.locator('#boot-enter').click({ timeout: 40_000 });
   await expect.poll(() => frames(page), { timeout: 30_000 }).toBeGreaterThan(30);
 
   await page.getByLabel('Quality').selectOption('low');
@@ -70,6 +74,9 @@ test('quality tier change resizes the swarm live', async ({ page }) => {
       timeout: 15_000,
     })
     .toBe(String(384 * 384));
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(3000);
+  await page.screenshot({ path: info.outputPath('hub-high-tier.png') });
   expect(errors).toEqual([]);
 });
 

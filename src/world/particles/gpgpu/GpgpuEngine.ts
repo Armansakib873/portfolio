@@ -1,6 +1,7 @@
 /**
  * WebGL2 GPGPU particle engine: ping-pong float render targets for velocity
- * and position, plus a start-shape snapshot (A) and an end-shape texture (B).
+ * and position, a start-shape snapshot (A), an end-shape texture (B) and a
+ * static texture holding each particle's group index.
  */
 import {
   DataTexture,
@@ -9,15 +10,17 @@ import {
   RGBAFormat,
   ShaderMaterial,
   Vector2,
+  Vector3,
   WebGLRenderTarget,
   type TextureDataType,
   type WebGLRenderer,
 } from 'three';
+import { MAX_GROUPS, type Slice } from '../allocator';
+import type { ParticleEngine, SimParams } from '../ParticleEngine';
 import copyFrag from '../shaders/copy.frag.glsl';
 import positionFrag from '../shaders/position.frag.glsl';
 import quadVert from '../shaders/quad.vert.glsl';
 import velocityFrag from '../shaders/velocity.frag.glsl';
-import type { ParticleEngine, SimParams } from '../ParticleEngine';
 import { FullscreenPass } from './FullscreenPass';
 
 type Pair = [WebGLRenderTarget, WebGLRenderTarget];
@@ -40,17 +43,26 @@ function material(fragmentShader: string, uniforms: Record<string, { value: unkn
   });
 }
 
+const fill = <T>(make: () => T): T[] => Array.from({ length: MAX_GROUPS }, make);
+
 export class GpgpuEngine implements ParticleEngine {
   readonly count: number;
   private readonly pass = new FullscreenPass();
   private readonly pos: Pair;
   private readonly vel: Pair;
   private readonly targetA: WebGLRenderTarget;
-  private targetB: DataTexture;
+  private readonly targetB: DataTexture;
+  private readonly targetData: Float32Array;
+  private readonly groupTex: DataTexture;
   private readonly velMat: ShaderMaterial;
   private readonly posMat: ShaderMaterial;
   private readonly copyMat: ShaderMaterial;
-  private readonly boundsY = new Vector2(0, 1);
+  // Uniform arrays (fixed length MAX_GROUPS), updated in place every step.
+  private readonly uMorph = fill(() => 1);
+  private readonly uAssemble = fill(() => 0);
+  private readonly uSpin = fill(() => 0);
+  private readonly uBoundsY = fill(() => new Vector2(0, 1));
+  private readonly uCenter = fill(() => new Vector3());
 
   /**
    * @param init xyzw per particle (size² × 4). w is replaced with a random seed.
@@ -60,6 +72,7 @@ export class GpgpuEngine implements ParticleEngine {
     private readonly gl: WebGLRenderer,
     readonly size: number,
     init: Float32Array,
+    slices: Slice[],
     type: TextureDataType,
   ) {
     this.count = size * size;
@@ -77,9 +90,15 @@ export class GpgpuEngine implements ParticleEngine {
     this.vel = [rt(), rt()];
     this.targetA = rt();
 
-    const seeded = Float32Array.from(init);
-    for (let i = 3; i < seeded.length; i += 4) seeded[i] = Math.random();
-    this.targetB = dataTexture(seeded, size);
+    this.targetData = Float32Array.from(init);
+    for (let i = 3; i < this.targetData.length; i += 4) this.targetData[i] = Math.random();
+    this.targetB = dataTexture(this.targetData, size);
+
+    const groups = new Float32Array(this.count * 4);
+    for (const s of slices) {
+      for (let i = s.start; i < s.start + s.count; i++) groups[i * 4] = s.index;
+    }
+    this.groupTex = dataTexture(groups, size);
 
     this.copyMat = material(copyFrag, { tSource: { value: null } });
     this.velMat = material(velocityFrag, {
@@ -87,23 +106,28 @@ export class GpgpuEngine implements ParticleEngine {
       tVel: { value: null },
       tTargetA: { value: this.targetA.texture },
       tTargetB: { value: this.targetB },
-      uMorph: { value: 1 },
-      uStagger: { value: 0.6 },
-      uBoundsY: { value: this.boundsY },
-      uAssemble: { value: 0 },
-      uSpring: { value: 10 },
-      uBaseDamping: { value: 0.8 },
-      uNoise: { value: 4 },
+      tGroup: { value: this.groupTex },
+      uMorph: { value: this.uMorph },
+      uAssemble: { value: this.uAssemble },
+      uSpin: { value: this.uSpin },
+      uBoundsY: { value: this.uBoundsY },
+      uGroupCenter: { value: this.uCenter },
+      uStagger: { value: 0.8 },
+      uSpring: { value: 9 },
+      uBaseDamping: { value: 0.9 },
+      uNoise: { value: 5 },
       uTime: { value: 0 },
       uDt: { value: 0 },
-      uCenter: { value: null },
       uPointer: { value: null },
       uPointerRadius: { value: 2 },
-      uPointerStrength: { value: 40 },
+      uPointerStrength: { value: 90 },
       uShockOrigin: { value: null },
       uShockTime: { value: -1 },
-      uShockStrength: { value: 60 },
-      uMaxSpeed: { value: 30 },
+      uShockStrength: { value: 45 },
+      uShockSpeed: { value: 14 },
+      uShockDecay: { value: 2.5 },
+      uShockWidth: { value: 0.9 },
+      uMaxSpeed: { value: 25 },
     });
     this.posMat = material(positionFrag, {
       tPos: { value: null },
@@ -133,37 +157,49 @@ export class GpgpuEngine implements ParticleEngine {
     this.pass.render(this.gl, this.copyMat, target);
   }
 
-  setTargets(targets: Float32Array, boundsY: [number, number]): void {
-    if (targets.length !== this.count * 4)
-      throw new Error('target count does not match engine size');
-    // Snapshot where particles are right now: the morph starts from here, so a
-    // new morph can interrupt an old one without any popping.
+  setTargets(start: number, data: Float32Array): void {
+    if (start < 0 || start * 4 + data.length > this.targetData.length) {
+      throw new Error('target range is outside the particle pool');
+    }
+    // Snapshot where particles are right now: a morph starts from here, so it
+    // can interrupt another morph without popping.
     this.copy(this.pos[0], this.targetA);
-    this.targetB.dispose();
-    this.targetB = dataTexture(targets, this.size);
-    this.velMat.uniforms.tTargetB!.value = this.targetB;
-    this.boundsY.set(boundsY[0], boundsY[1]);
+    // Write xyz only; w keeps the seed that was copied into positions at init.
+    for (let i = 0; i < data.length; i += 4) {
+      const o = start * 4 + i;
+      this.targetData[o] = data[i]!;
+      this.targetData[o + 1] = data[i + 1]!;
+      this.targetData[o + 2] = data[i + 2]!;
+    }
+    this.targetB.needsUpdate = true;
   }
 
   step(dt: number, time: number, p: SimParams): void {
+    p.groups.forEach((g, i) => {
+      this.uMorph[i] = g.morph;
+      this.uAssemble[i] = g.assemble;
+      this.uSpin[i] = g.spin;
+      this.uBoundsY[i]!.set(g.boundsY[0], g.boundsY[1]);
+      this.uCenter[i]!.copy(g.center);
+    });
     const u = this.velMat.uniforms;
     u.tPos!.value = this.pos[0].texture;
     u.tVel!.value = this.vel[0].texture;
-    u.uMorph!.value = p.morph;
     u.uStagger!.value = p.stagger;
-    u.uAssemble!.value = p.assemble;
     u.uSpring!.value = p.spring;
     u.uBaseDamping!.value = p.baseDamping;
     u.uNoise!.value = p.noise;
     u.uTime!.value = time;
     u.uDt!.value = dt;
-    u.uCenter!.value = p.center;
     u.uPointer!.value = p.pointer;
     u.uPointerRadius!.value = p.pointerRadius;
     u.uPointerStrength!.value = p.pointerStrength;
     u.uShockOrigin!.value = p.shockOrigin;
     u.uShockTime!.value = p.shockTime;
     u.uShockStrength!.value = p.shockStrength;
+    u.uShockSpeed!.value = p.shockSpeed;
+    u.uShockDecay!.value = p.shockDecay;
+    u.uShockWidth!.value = p.shockWidth;
     u.uMaxSpeed!.value = p.maxSpeed;
     this.pass.render(this.gl, this.velMat, this.vel[1]);
     this.vel.reverse();
@@ -179,6 +215,7 @@ export class GpgpuEngine implements ParticleEngine {
   dispose(): void {
     for (const t of [...this.pos, ...this.vel, this.targetA]) t.dispose();
     this.targetB.dispose();
+    this.groupTex.dispose();
     this.velMat.dispose();
     this.posMat.dispose();
     this.copyMat.dispose();

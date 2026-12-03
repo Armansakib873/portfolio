@@ -5,17 +5,25 @@
  */
 import type { Texture, Vector3 } from 'three';
 
-export interface SimParams {
+/** Per-group state; one entry per slice of the pool. */
+export interface GroupParams {
   /** 0 = free cloud, 1 = locked to the target shape. */
   assemble: number;
-  /** Morph progress from snapshot (A) to new shape (B). */
+  /** Morph progress from the snapshot (A) to the group's new shape (B). */
   morph: number;
+  /** Target rotation speed around the group center's Y axis (rad/s). */
+  spin: number;
+  center: Vector3;
+  boundsY: [number, number];
+}
+
+export interface SimParams {
+  groups: GroupParams[];
   stagger: number;
   spring: number;
   baseDamping: number;
   noise: number;
   maxSpeed: number;
-  center: Vector3;
   pointer: Vector3;
   pointerRadius: number;
   pointerStrength: number;
@@ -23,6 +31,9 @@ export interface SimParams {
   /** Seconds since the last shockwave; negative = none active. */
   shockTime: number;
   shockStrength: number;
+  shockSpeed: number;
+  shockDecay: number;
+  shockWidth: number;
 }
 
 export interface ParticleEngine {
@@ -32,10 +43,10 @@ export interface ParticleEngine {
   readonly positionTexture: Texture;
   readonly velocityTexture: Texture;
   /**
-   * Start a morph: the current particle positions become the start shape and
-   * `targets` (xyzw per particle) the end shape. Drive `params.morph` 0 → 1.
+   * Give particles [start, start + data.length/4) a new target shape. Their
+   * current positions become the morph start; drive the group's `morph` 0 → 1.
    */
-  setTargets(targets: Float32Array, boundsY: [number, number]): void;
+  setTargets(start: number, data: Float32Array): void;
   step(dt: number, time: number, params: SimParams): void;
   dispose(): void;
 }

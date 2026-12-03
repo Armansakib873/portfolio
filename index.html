@@ -32,7 +32,7 @@
       #boot {
         display: none;
       }
-      html.js.mode-3d:not(.entered) #boot {
+      html.js.mode-3d #boot {
         position: fixed;
         inset: 0;
         z-index: 50;
@@ -47,7 +47,36 @@
           'JetBrains Mono',
           monospace;
         letter-spacing: 0.12em;
+      }
+      /* Opaque backdrop until the world is ready, then it fades to reveal the core. */
+      #boot::before,
+      #boot::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        transition: opacity 1.4s ease;
+      }
+      #boot::before {
         background: radial-gradient(circle at 50% 45%, #0b1a26 0%, #05080f 60%);
+      }
+      #boot::after {
+        background: linear-gradient(to top, rgba(5, 8, 15, 0.9) 0%, rgba(5, 8, 15, 0) 45%);
+        opacity: 0;
+      }
+      html.world-ready #boot::before {
+        opacity: 0;
+      }
+      html.world-ready #boot::after {
+        opacity: 1;
+      }
+      html.entered #boot {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transition:
+          opacity 0.8s ease,
+          visibility 0s 0.8s;
       }
       #boot-log {
         list-style: none;
@@ -60,10 +89,10 @@
         animation: boot-in 0.25s ease-out forwards;
       }
       #boot-log li:nth-child(2) {
-        animation-delay: 0.15s;
+        animation-delay: 0.2s;
       }
       #boot-log li:nth-child(3) {
-        animation-delay: 0.3s;
+        animation-delay: 0.4s;
       }
       #boot-log li::before {
         content: '> ';

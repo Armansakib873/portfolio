@@ -18,6 +18,11 @@ interface QualityStore {
 const TIERS: Tier[] = ['high', 'medium', 'low', 'fallback'];
 const isTier = (v: string | null): v is Tier => !!v && (TIERS as string[]).includes(v);
 
+/** Expose the active tier for smoke tests and on-device debugging. */
+function applyTier(t: Tier) {
+  document.documentElement.dataset.tier = t;
+}
+
 function applyModeClass(mode: ViewMode) {
   document.documentElement.classList.toggle('simple', mode === 'simple');
   document.documentElement.classList.toggle('mode-3d', mode === '3d');
@@ -36,11 +41,13 @@ export const useQuality = create<QualityStore>((set, get) => ({
     const wants3d = savedMode ? savedMode === '3d' : !caps.reducedData;
     const mode: ViewMode = caps.webgl2 && tier !== 'fallback' && wants3d ? '3d' : 'simple';
     applyModeClass(mode);
+    applyTier(tier);
     set({ caps, tier, tierLocked: isTier(saved), mode });
   },
   setTier: (t, byUser = false) => {
     if (!byUser && get().tierLocked) return;
     if (byUser) storage.set(KEYS.tier, t);
+    applyTier(t);
     set({ tier: t, tierLocked: get().tierLocked || byUser });
     if (t === 'fallback') get().setMode('simple');
   },

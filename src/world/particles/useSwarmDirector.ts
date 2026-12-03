@@ -1,0 +1,74 @@
+/**
+ * Drives the swarm through the world's moments:
+ * boot cloud → (world ready) compress into the core → (ENTER) burst out into
+ * the Core Hall: name/role text, orbit ring around the core, ambient dust.
+ * Also routes core pulses into scene-wide shockwaves.
+ */
+import { useEffect, type RefObject } from 'react';
+import { Vector3 } from 'three';
+import { prefersReducedMotion } from '../../lib/device';
+import { useWorld } from '../../state/useWorld';
+import { onPulse } from '../events';
+import { AMBIENT_DUST, CORE_RING, CORE_SEED, heroIdentity } from './scenes';
+import type { SwarmRuntime } from './SwarmRuntime';
+
+const origin = new Vector3();
+
+export function useSwarmDirector(
+  runtime: RefObject<SwarmRuntime | null>,
+  ready: boolean,
+  bootDone: boolean,
+): void {
+  const entered = useWorld((s) => s.state.mode !== 'boot');
+
+  // Boot: once the world is ready, pull the swarm into the core.
+  useEffect(() => {
+    const rt = runtime.current;
+    if (!ready || !bootDone || !rt || entered) return;
+    const fast = prefersReducedMotion();
+    void rt.morphGroup('hero', CORE_SEED, fast ? 0.6 : 2.8);
+    void rt.morphGroup('core', CORE_SEED, fast ? 0.6 : 2.4);
+    rt.assembleGroup('hero', 1, fast ? 0.6 : 3);
+    rt.assembleGroup('core', 1, fast ? 0.6 : 2.5);
+    void rt.morphGroup('ambient', AMBIENT_DUST, 1);
+    rt.assembleGroup('ambient', 0.05, 2);
+    rt.setSpin('ambient', 0.02);
+  }, [runtime, ready, bootDone, entered]);
+
+  // Enter: burst out of the core into the Core Hall.
+  useEffect(() => {
+    const rt = runtime.current;
+    if (!ready || !rt || !entered) return;
+    let cancelled = false;
+    void heroIdentity().then((identity) => {
+      if (cancelled) return;
+      void rt.morphGroup('hero', identity, 2.6);
+      rt.assembleGroup('hero', 1, 1);
+      void rt.morphGroup('core', CORE_RING, 2);
+      rt.assembleGroup('core', 1, 1);
+      rt.setSpin('core', 0.35);
+      void rt.morphGroup('ambient', AMBIENT_DUST, 1);
+      rt.assembleGroup('ambient', 0.05, 2);
+      rt.setSpin('ambient', 0.02);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [runtime, ready, entered]);
+
+  // Core pulse → a wide, slow shockwave that rolls through the whole hall.
+  useEffect(
+    () =>
+      onPulse((e) => {
+        origin.set(...e.origin);
+        runtime.current?.shock({
+          origin,
+          strength: 55 * e.strength,
+          speed: 16,
+          decay: 0.7,
+          width: 1.8,
+        });
+      }),
+    [runtime],
+  );
+}

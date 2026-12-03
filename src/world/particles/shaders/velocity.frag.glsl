@@ -1,57 +1,78 @@
 // Velocity pass. One texel = one particle.
-// pos.w = per-particle random seed in [0,1].
+// pos.w = per-particle random seed in [0,1]; tGroup.r = the particle's group.
 #include chunks/noise.glsl;
+
+#define MAX_GROUPS 4
 
 uniform sampler2D tPos;
 uniform sampler2D tVel;
 uniform sampler2D tTargetA;   // where the morph starts (snapshot of positions)
 uniform sampler2D tTargetB;   // the new shape
-uniform float uMorph;         // 0 -> 1 over the morph
-uniform float uStagger;       // how spread out in time particles start morphing
-uniform vec2 uBoundsY;        // min/max height of shape B, for a bottom-up sweep
-uniform float uAssemble;      // 0 = free cloud, 1 = locked to shape
+uniform sampler2D tGroup;
+
+// Per-group state (see allocator.ts).
+uniform float uMorph[MAX_GROUPS];
+uniform float uAssemble[MAX_GROUPS];  // 0 = free cloud, 1 = locked to shape
+uniform float uSpin[MAX_GROUPS];      // target rotation around the group's Y axis
+uniform vec2 uBoundsY[MAX_GROUPS];    // shape height range, for a bottom-up sweep
+uniform vec3 uGroupCenter[MAX_GROUPS];
+
+uniform float uStagger;
 uniform float uSpring;        // spring stiffness k
 uniform float uBaseDamping;
 uniform float uNoise;
 uniform float uTime;
 uniform float uDt;
-uniform vec3 uCenter;
 uniform vec3 uPointer;
 uniform float uPointerRadius;
 uniform float uPointerStrength;
 uniform vec3 uShockOrigin;
 uniform float uShockTime;     // seconds since the shock, < 0 = none
 uniform float uShockStrength;
+uniform float uShockSpeed;
+uniform float uShockDecay;
+uniform float uShockWidth;
 uniform float uMaxSpeed;
 
 varying vec2 vUv;
 
+vec3 spinY(vec3 p, vec3 c, float a) {
+  vec3 d = p - c;
+  float s = sin(a), co = cos(a);
+  return c + vec3(co * d.x + s * d.z, d.y, -s * d.x + co * d.z);
+}
+
 void main() {
   vec4 pos = texture2D(tPos, vUv);
   vec4 vel = texture2D(tVel, vUv);
+  int g = int(texture2D(tGroup, vUv).r + 0.5);
   vec3 p = pos.xyz;
   float seed = pos.w;
+  vec3 center = uGroupCenter[g];
 
   // Staggered morph: each particle starts at a different moment, ordered by a
   // mix of its random seed and its target height, so shapes resolve as a sweep.
   vec3 tb = texture2D(tTargetB, vUv).xyz;
-  float h = clamp((tb.y - uBoundsY.x) / max(uBoundsY.y - uBoundsY.x, 1e-3), 0.0, 1.0);
+  vec2 by = uBoundsY[g];
+  float h = clamp((tb.y - by.x) / max(by.y - by.x, 1e-3), 0.0, 1.0);
   float order = mix(seed, h, 0.6);
-  float m = clamp(uMorph * (1.0 + uStagger) - order * uStagger, 0.0, 1.0);
+  float m = clamp(uMorph[g] * (1.0 + uStagger) - order * uStagger, 0.0, 1.0);
   m = m * m * (3.0 - 2.0 * m);
   vec3 target = mix(texture2D(tTargetA, vUv).xyz, tb, m);
+  target = spinY(target, center, uTime * uSpin[g]);
 
   // Spring toward the target. Damping c = 2*sqrt(k) is critical damping:
   // the fastest settle without overshoot, so locked shapes don't wobble.
-  float k = uSpring * uAssemble;
+  float assemble = uAssemble[g];
+  float k = uSpring * assemble;
   vec3 acc = (target - p) * k;
   float damping = max(uBaseDamping, 2.0 * sqrt(k));
 
-  // Turbulence while unassembled; skipped entirely once locked (uniform branch).
-  float free = 1.0 - uAssemble;
+  // Turbulence while unassembled.
+  float free = 1.0 - assemble;
   if (free > 0.01) {
     acc += curlNoise(p * 0.12 + vec3(0.0, uTime * 0.08, 0.0)) * uNoise * free;
-    acc += (uCenter - p) * 0.08 * free; // keep the cloud loosely bounded
+    acc += (center - p) * 0.08 * free; // keep the cloud loosely bounded
   }
   // Tiny idle shimmer so locked shapes still feel alive.
   acc += sin(uTime * 2.3 + seed * 40.0 + vec3(0.0, 2.1, 4.2)) * 0.25;
@@ -66,9 +87,9 @@ void main() {
   if (uShockTime >= 0.0) {
     vec3 s = p - uShockOrigin;
     float r = length(s);
-    float front = uShockTime * 14.0;
-    float band = exp(-pow((r - front) / 0.9, 2.0));
-    acc += (s / max(r, 1e-3)) * band * exp(-uShockTime * 2.5) * uShockStrength;
+    float front = uShockTime * uShockSpeed;
+    float band = exp(-pow((r - front) / uShockWidth, 2.0));
+    acc += (s / max(r, 1e-3)) * band * exp(-uShockTime * uShockDecay) * uShockStrength;
   }
 
   vec3 v = vel.xyz + acc * uDt;

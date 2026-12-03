@@ -18,3 +18,10 @@ One dated line per non-obvious decision: what, why, alternatives rejected.
 - 2026-12-04: Pool allocator (`allocator.ts`, plan 5.2) deferred to Phase 3, when there is more than one particle group. Phase 2 uses the whole pool as one group.
 - 2026-12-04: Swarm diagnostics (`data-particles`, `data-sim`, `data-frames` on <html>) are written in production too. They power the Playwright smoke test and help debug on real devices; cost is one attribute write per 60 frames.
 - 2026-12-04: Added `@playwright/test` (listed in plan 4.1). The e2e suite builds and serves the production bundle on port 4174.
+- 2026-12-04: Particle groups share one pool (core 12%, hero 58%, ambient 30%) via a static group-index texture and per-group uniform arrays (morph, assemble, spin, center, bounds). Keeps one draw call and one simulation pass.
+- 2026-12-04: Core pulse is a tiny event bus (`world/events.ts`): core glow, particle shockwave and floor ripple subscribe; Phase 7 sound will too.
+- 2026-12-04: Boot benchmark only steps tiers DOWN (vsync caps frame time at ~16.7 ms, so "fast" can't be measured). Throttled measurements (hidden tab, any frame > 250 ms) are ignored. Result cached per GPU string.
+- 2026-12-04: Boot backdrop fades once the benchmark settles, so the swarm compressing into the core is visible behind the log.
+- 2026-12-04: Point sprites capped at 28 px so fake-DOF bokeh of near-camera dust can't fill the screen.
+- 2026-12-04: Real DOF only on the high tier (plan 8.2). Medium gets bloom + CA + grain + vignette, low bloom at half resolution.
+- 2026-12-04: Dropped screen-space DepthOfField on the high tier (plan 6.6 item 2). Particles use additive blending without depth writes, so a depth-based blur reads the floor's depth behind them and smears the name text. Particle fake DOF (render.vert.glsl) covers the look on every tier. High and medium now share the same post stack; high differs by particle count (147k) and DPR 2.

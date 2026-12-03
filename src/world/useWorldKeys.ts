@@ -1,8 +1,9 @@
 import { useEffect } from 'react';
 import { useWorld } from '../state/useWorld';
+import { emitPulse } from './events';
 import { STATION_IDS } from './layout';
 
-/** Keyboard: 1–5 jump to stations, Esc goes back. Ignored while typing in a field. */
+/** Keyboard: 1–5 jump to stations, Esc goes back, Space pulses the core. Ignored in fields. */
 export function useWorldKeys(): void {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -15,6 +16,11 @@ export function useWorldKeys(): void {
       const id = STATION_IDS[n - 1];
       if (id) dispatch({ type: 'GO', to: id });
       else if (e.key === 'Escape') dispatch({ type: 'BACK' });
+      // Space pulses the core (unless a button has focus: Space clicks it).
+      else if (e.key === ' ' && state.station === 'core' && !el?.closest('button, a')) {
+        e.preventDefault();
+        emitPulse(1);
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

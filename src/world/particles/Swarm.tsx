@@ -1,13 +1,14 @@
-/** Mounts the world's single particle swarm and wires input + the demo loop. */
+/** Mounts the world's single particle swarm and wires input + the director. */
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef, useState } from 'react';
 import { FloatType, HalfFloatType } from 'three';
 import { TIER_SETTINGS } from '../../lib/device';
 import { useQuality } from '../../state/useQuality';
-import { useWorld } from '../../state/useWorld';
+import { useBoot } from '../bootState';
 import { useTuning } from '../tuning';
-import { CLOUD, demoSequence } from './demoShapes';
+import { BOOT_CLOUD } from './scenes';
 import { SwarmRuntime } from './SwarmRuntime';
+import { useSwarmDirector } from './useSwarmDirector';
 
 function sizeForTier(): number {
   const tier = useQuality.getState().tier;
@@ -27,8 +28,9 @@ export function Swarm() {
   const runtime = useRef<SwarmRuntime | null>(null);
   const frames = useRef(0);
   const [ready, setReady] = useState(false);
-  const entered = useWorld((s) => s.state.mode !== 'boot');
   const tier = useQuality((s) => s.tier);
+  const benchmarked = useBoot((s) => s.benchmarked);
+  useSwarmDirector(runtime, ready, benchmarked);
 
   // Create / dispose the runtime and attach it to the scene.
   useEffect(() => {
@@ -37,7 +39,7 @@ export function Swarm() {
     const type = floatRT ? FloatType : HalfFloatType;
     let rt: SwarmRuntime | null = null;
     let cancelled = false;
-    void SwarmRuntime.create(gl, type, sizeForTier(), CLOUD).then((r) => {
+    void SwarmRuntime.create(gl, type, sizeForTier(), BOOT_CLOUD).then((r) => {
       if (cancelled) return r.dispose();
       rt = r;
       runtime.current = r;
@@ -83,30 +85,6 @@ export function Swarm() {
     };
   }, [get]);
 
-  // Demo loop: assemble after ENTER, then cycle through the demo shapes.
-  useEffect(() => {
-    if (!ready || !entered) return;
-    let stop = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    void demoSequence().then((seq) => {
-      let i = 0;
-      const next = () => {
-        const rt = runtime.current;
-        const step = seq[i % seq.length];
-        if (stop || !rt || !step) return;
-        void rt.morphTo(step.shape);
-        if (i === 0) rt.assemble(1, 2.5);
-        i++;
-        timer = setTimeout(next, (step.hold + 2.2) * 1000);
-      };
-      next();
-    });
-    return () => {
-      stop = true;
-      clearTimeout(timer);
-    };
-  }, [ready, entered]);
-
   useFrame((state, delta) => {
     const rt = runtime.current;
     if (!rt) return;
@@ -115,8 +93,9 @@ export function Swarm() {
     const h = state.size.height * state.viewport.dpr;
     rt.update(dt, state.clock.elapsedTime, state.camera, h, useTuning.getState());
     frames.current++;
-    if (frames.current % 60 === 0)
+    if (frames.current % 60 === 0) {
       report(rt, document.documentElement.dataset.sim ?? '', frames.current);
+    }
   });
 
   return null;

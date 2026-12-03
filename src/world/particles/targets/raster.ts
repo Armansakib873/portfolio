@@ -16,7 +16,7 @@ export async function rasterizeText(
   const measure = document.createElement('canvas').getContext('2d')!;
   measure.font = font;
   const w = Math.ceil(measure.measureText(text).width) + 20;
-  const h = 200;
+  const h = Math.ceil(parseFloat(/(\d+)px/.exec(font)?.[1] ?? '140') * 1.45);
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
