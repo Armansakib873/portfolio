@@ -8,6 +8,7 @@ import { CameraRig } from './CameraRig';
 import { Environment } from './Environment';
 import { Lighting } from './Lighting';
 import { PostFX } from './PostFX';
+import { Swarm } from './particles/Swarm';
 import { Placeholders } from './stations/Placeholders';
 import { STATIONS } from './layout';
 
@@ -59,6 +60,7 @@ export function WorldCanvas() {
       <Environment />
       <Lighting />
       <Placeholders />
+      <Swarm />
       <CameraRig />
       <PostFX tier={tier} />
       {DevTools && (

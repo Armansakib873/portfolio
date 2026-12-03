@@ -12,3 +12,9 @@ One dated line per non-obvious decision: what, why, alternatives rejected.
 - 2026-12-04: Content sourced from the owner's CV and github.com/Armansakib873. Case-study text is DEMO copy (marked in `projects.ts`). Private CV details are deliberately excluded.
 - 2026-12-04: Skill groups adapted to the owner's profile (Laboratory Medicine, Lab Instruments, Software, Tools) instead of the plan's generic Frontend/3D/Backend/Tools.
 - 2026-12-04: Budget note: initial JS is 77.6 KB gzip vs the 60 KB target. React 19 + react-dom alone is ~60 KB gzip. Revisit in Phase 9 (options: raise budget to 80 KB, or trim fonts/CSS).
+- 2026-12-04: Particle morph start shape (A) is a GPU snapshot of current positions, not the previous target. A morph can interrupt another morph with no popping, and pointer-displaced particles start from where they are.
+- 2026-12-04: Shape generators avoid three.js (own triangle/edge samplers, own Morton sort) so the targets worker bundle stays ~3 KB.
+- 2026-12-04: Text targets are rasterized on the main thread (web fonts are only available there) and only the pixel list goes to the worker.
+- 2026-12-04: Pool allocator (`allocator.ts`, plan 5.2) deferred to Phase 3, when there is more than one particle group. Phase 2 uses the whole pool as one group.
+- 2026-12-04: Swarm diagnostics (`data-particles`, `data-sim`, `data-frames` on <html>) are written in production too. They power the Playwright smoke test and help debug on real devices; cost is one attribute write per 60 frames.
+- 2026-12-04: Added `@playwright/test` (listed in plan 4.1). The e2e suite builds and serves the production bundle on port 4174.

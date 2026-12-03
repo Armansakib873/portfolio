@@ -10,12 +10,18 @@ import { bootLog, wireSkip3d } from '../ui/bootScreen';
 import { LiveContent } from '../ui/LiveContent';
 import { getMeta } from './meta';
 import { initRouter } from './router';
-import { stateToRoute } from './routes';
+import { normalizePath, stateToRoute } from './routes';
 
 const content = document.getElementById('root')!;
 // Prerendered pages have markup to hydrate; the dev server only has a placeholder comment.
-if (content.firstElementChild) hydrateRoot(content, <LiveContent />);
-else createRoot(content).render(<LiveContent />);
+// Hydrate only if the served HTML matches this URL's route (a misconfigured host
+// may serve the home page for every path); otherwise render fresh.
+const served = (content.firstElementChild as HTMLElement | null)?.dataset.route;
+if (served && served === normalizePath(location.pathname)) hydrateRoot(content, <LiveContent />);
+else {
+  content.replaceChildren();
+  createRoot(content).render(<LiveContent />);
+}
 
 initRouter();
 // Dev server has no prerendered <title>; production pages already carry one.

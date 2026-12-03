@@ -8,7 +8,7 @@ import { profile } from '../content/profile';
 import { getProject, projects } from '../content/projects';
 import { skillGroups } from '../content/skills';
 import { timeline } from '../content/timeline';
-import type { Route } from '../app/routes';
+import { routeToPath, type Route } from '../app/routes';
 import { STATIONS, STATION_IDS } from '../world/layout';
 
 interface Props {
@@ -47,7 +47,10 @@ export function SiteContent({ route, onNavigate }: Props) {
 
   return (
     <NavContext value={onNavigate}>
-      <div className="mx-auto flex min-h-dvh max-w-3xl flex-col gap-10 px-6 py-10 font-body text-ink">
+      <div
+        data-route={routeToPath(route)}
+        className="mx-auto flex min-h-dvh max-w-3xl flex-col gap-10 px-6 py-10 font-body text-ink"
+      >
         <header className="flex flex-col gap-4 border-b border-graphite pb-6">
           <p className="font-mono text-sm tracking-[0.3em] text-core">{profile.wordmark}</p>
           <nav aria-label="Main">
