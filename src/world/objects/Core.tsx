@@ -113,11 +113,11 @@ export function Core() {
       <instancedMesh ref={hexes} args={[undefined, undefined, HEX_COUNT]}>
         <cylinderGeometry args={[0.26, 0.26, 0.08, 6]} />
         <meshStandardMaterial
-          color="#0b1018"
-          metalness={0.9}
-          roughness={0.35}
-          emissive="#ffb347"
-          emissiveIntensity={0.06}
+          color="#0e1622"
+          metalness={0.6}
+          roughness={0.55}
+          emissive="#4debff"
+          emissiveIntensity={0.05}
         />
       </instancedMesh>
       {/* Invisible, generous hit target so the core is easy to click. */}

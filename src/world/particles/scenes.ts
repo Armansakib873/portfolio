@@ -4,6 +4,7 @@
  */
 import { profile } from '../../content/profile';
 import { CORE_POSITION } from '../events';
+import { STATIONS, type StationId } from '../layout';
 import type { GroupShapes, ShapeRequest } from './SwarmRuntime';
 import { rasterizeText } from './targets/raster';
 
@@ -61,4 +62,20 @@ export async function heroIdentity(): Promise<ShapeRequest> {
     spec: { kind: 'points2d', points, pixel: Math.max(n.pixel, r.pixel), depth: 0.3 },
     offset: [0, 7.3, 0.5],
   };
+}
+
+/**
+ * Hero shape at each outer station (placeholders until Phases 5–6 give each
+ * station its real content). Floats above the station platform.
+ */
+const STATION_SHAPES: Record<Exclude<StationId, 'core'>, ShapeRequest['spec']> = {
+  assembly: { kind: 'cube', size: 4 },
+  schematics: { kind: 'icosahedron', radius: 3 },
+  archive: { kind: 'torus', radius: 2.6, tube: 0.8 },
+  comms: { kind: 'sphere', radius: 2.4 },
+};
+
+export function stationHero(id: Exclude<StationId, 'core'>): ShapeRequest {
+  const [x, , z] = STATIONS[id].position;
+  return { key: `station:${id}`, spec: STATION_SHAPES[id], offset: [x, 4.2, z] };
 }

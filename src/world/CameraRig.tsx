@@ -1,30 +1,49 @@
 /**
- * Moves the camera between station waypoints. Phase 1: straight GSAP tween.
- * Phase 4 replaces it with arcing curve flights, parallax and idle orbit.
+ * Camera rig (plan 6.5): arcing GSAP flights between station waypoints, damped
+ * mouse parallax at rest and a slow idle orbit after 20 s without input.
+ * Reduced motion: flights become a short fade-cut; no parallax or orbit.
  */
 import { useFrame, useThree } from '@react-three/fiber';
 import gsap from 'gsap';
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import { PerspectiveCamera, Vector3 } from 'three';
+import { CatmullRomCurve3, PerspectiveCamera, Vector3 } from 'three';
 import { prefersReducedMotion } from '../lib/device';
+import { arcMidpoint, flightDuration, type V3 } from '../lib/flightPath';
 import { useWorld } from '../state/useWorld';
+import { flight, input } from './flight';
 import { STATIONS } from './layout';
 
+const IDLE_MS = 20_000;
+const tmp = new Vector3();
+const right = new Vector3();
+const up = new Vector3();
+const fromLook = new Vector3();
+const toLook = new Vector3();
+
+/** Fade overlay for reduced-motion cuts (styled in index.css). */
+function fade(on: boolean) {
+  document.getElementById('fade')?.classList.toggle('on', on);
+}
+
 export function CameraRig() {
-  // Read the camera through get() inside effects: three.js objects are mutable
-  // by design, and this keeps React's hook-immutability rules satisfied.
   const get = useThree((s) => s.get);
-  const lookAt = useRef(new Vector3());
   const mode = useWorld((s) => s.state.mode);
   const target = useWorld((s) => s.state.target);
   const dispatch = useWorld((s) => s.dispatch);
+  // Resting pose; parallax and orbit are applied on top of it.
+  const base = useRef(new Vector3());
+  const look = useRef(new Vector3());
+  const flying = useRef(false);
+  const parallax = useRef(new Vector3());
+  const orbit = useRef(0);
 
   // Snap to the starting station (deep links start where the URL points).
   useLayoutEffect(() => {
     const camera = get().camera;
     const wp = STATIONS[useWorld.getState().state.station].camera;
-    camera.position.set(...wp.position);
-    lookAt.current.set(...wp.lookAt);
+    base.current.set(...wp.position);
+    look.current.set(...wp.lookAt);
+    camera.position.copy(base.current);
     if (camera instanceof PerspectiveCamera) {
       camera.fov = wp.fov;
       camera.updateProjectionMatrix();
@@ -35,19 +54,77 @@ export function CameraRig() {
     if (mode !== 'transit' || !target) return;
     const camera = get().camera;
     const wp = STATIONS[target].camera;
-    const duration = prefersReducedMotion() ? 0.3 : 1.9;
-    const [x, y, z] = wp.position;
-    const [lx, ly, lz] = wp.lookAt;
-    const tl = gsap.timeline({ onComplete: () => dispatch({ type: 'ARRIVE' }) });
-    tl.to(camera.position, { x, y, z, duration, ease: 'power3.inOut' }, 0);
-    tl.to(lookAt.current, { x: lx, y: ly, z: lz, duration, ease: 'power3.inOut' }, 0);
+    flying.current = true;
+    // The flight starts from wherever parallax/orbit left the camera; reset both
+    // so the resting pose at the destination is exact.
+    parallax.current.set(0, 0, 0);
+    orbit.current = 0;
+
+    if (prefersReducedMotion()) {
+      fade(true);
+      const t = setTimeout(() => {
+        base.current.set(...wp.position);
+        look.current.set(...wp.lookAt);
+        camera.position.copy(base.current);
+        flying.current = false;
+        fade(false);
+        dispatch({ type: 'ARRIVE' });
+      }, 180);
+      return () => clearTimeout(t);
+    }
+
+    const from = camera.position.toArray() as V3;
+    const to: V3 = [...wp.position];
+    const curve = new CatmullRomCurve3([
+      new Vector3(...from),
+      new Vector3(...arcMidpoint(from, to)),
+      new Vector3(...to),
+    ]);
+    fromLook.copy(look.current);
+    toLook.set(...wp.lookAt);
+    const state = { t: 0 };
+    const tween = gsap.to(state, {
+      t: 1,
+      duration: flightDuration(from, to),
+      ease: 'power3.inOut',
+      onUpdate: () => {
+        curve.getPoint(state.t, camera.position);
+        look.current.lerpVectors(fromLook, toLook, state.t);
+        flight.warp = Math.sin(Math.PI * state.t);
+      },
+      onComplete: () => {
+        base.current.copy(camera.position);
+        flying.current = false;
+        flight.warp = 0;
+        dispatch({ type: 'ARRIVE' });
+      },
+    });
     return () => {
-      tl.kill();
+      tween.kill();
+      flight.warp = 0;
     };
   }, [mode, target, get, dispatch]);
 
-  useFrame(({ camera }) => {
-    camera.lookAt(lookAt.current);
+  useFrame(({ camera, pointer }, dt) => {
+    if (!flying.current && !prefersReducedMotion()) {
+      // Damped parallax: shift the camera slightly with the pointer.
+      right.setFromMatrixColumn(camera.matrixWorld, 0);
+      up.setFromMatrixColumn(camera.matrixWorld, 1);
+      tmp
+        .copy(right)
+        .multiplyScalar(pointer.x * 0.9)
+        .addScaledVector(up, pointer.y * 0.5);
+      parallax.current.lerp(tmp, 1 - Math.exp(-dt * 3));
+
+      // Idle orbit: drift around the look point; ease back fast on any input.
+      const idle = performance.now() - input.last > IDLE_MS;
+      orbit.current = idle ? orbit.current + dt * 0.06 : orbit.current * Math.exp(-dt * 4);
+
+      tmp.copy(base.current).sub(look.current);
+      tmp.applyAxisAngle(camera.up, orbit.current);
+      camera.position.copy(look.current).add(tmp).add(parallax.current);
+    }
+    camera.lookAt(look.current);
   });
 
   return null;

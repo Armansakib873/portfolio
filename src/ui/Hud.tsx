@@ -1,6 +1,7 @@
 /**
- * Phase 1 HUD: wordmark, station readout, clock, station nav and settings.
- * Anchored 3D labels, focus brackets and transit banner arrive in Phase 4.
+ * HUD overlay (plan 2.4): wordmark, station readout with live camera
+ * coordinates and clock, transit banner, settings, station nav and hints.
+ * 3D-anchored labels and focus brackets live in world/StationLabels.tsx.
  */
 import { useEffect, useState } from 'react';
 import { navigateTo } from '../app/router';
@@ -25,7 +26,7 @@ function Clock() {
 
 const TIERS: Tier[] = ['high', 'medium', 'low'];
 const btn =
-  'pointer-events-auto border border-core/30 px-3 py-1.5 tracking-widest uppercase transition hover:border-core hover:text-core';
+  'pointer-events-auto border border-core/30 bg-navy/40 px-3 py-1.5 tracking-widest uppercase transition hover:border-core hover:text-core';
 
 export function Hud() {
   const state = useWorld((s) => s.state);
@@ -42,7 +43,7 @@ export function Hud() {
   if (!entered) return null;
 
   return (
-    <div className="hud-scanlines pointer-events-none fixed inset-0 z-10 flex flex-col justify-between p-[max(1rem,env(safe-area-inset-top))] font-mono text-xs text-ink select-text">
+    <div className="hud hud-scanlines pointer-events-none fixed inset-0 z-10 flex flex-col justify-between font-mono text-xs text-ink select-text">
       <div className="flex items-start justify-between gap-4">
         <p className="tracking-[0.3em] text-core">{profile.wordmark}</p>
         <div className="text-right leading-relaxed">
@@ -50,7 +51,7 @@ export function Hud() {
             {transit ? `TRANSIT → ${st.label}` : st.label}
           </p>
           <p className="text-ink/60">
-            {st.code} · X {st.position[0].toFixed(1)} Z {st.position[2].toFixed(1)}
+            {st.code} · <span id="hud-coords">X 0.0 Y 0.0 Z 0.0</span>
           </p>
           <p className="text-ink/60">
             <Clock />
@@ -58,49 +59,65 @@ export function Hud() {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
-          <button type="button" className={btn} onClick={toggleSound} aria-pressed={soundOn}>
-            Sound: {soundOn ? 'On' : 'Off'}
-          </button>
-          <label className="pointer-events-auto flex items-center gap-2 border border-core/30 px-3 py-1.5 tracking-widest uppercase">
-            Quality
-            <select
-              value={tier}
-              onChange={(e) => setTier(e.target.value as Tier, true)}
-              className="bg-navy text-core uppercase"
-            >
-              {TIERS.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button type="button" className={btn} onClick={() => setMode('simple')}>
-            Simple mode
-          </button>
+      {transit && (
+        <div className="transit-banner" aria-hidden="true">
+          <span>TRANSIT</span>
+          <span className="arrow">→</span>
+          <span className="dest">{st.label}</span>
         </div>
+      )}
 
-        <nav aria-label="Stations">
-          <ol className="flex gap-1">
-            {STATION_IDS.map((id, i) => {
-              const active = route.station === id;
-              return (
-                <li key={id}>
-                  <button
-                    type="button"
-                    onClick={() => navigateTo(STATIONS[id].path)}
-                    aria-current={active ? 'location' : undefined}
-                    className={`${btn} ${active ? 'border-core bg-core/10 text-core' : ''}`}
-                  >
-                    <span className="text-gold">{i + 1}</span> {STATIONS[id].navLabel}
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
-        </nav>
+      <div className="flex flex-col gap-3">
+        <p className="hidden text-center tracking-widest text-ink/40 md:block" aria-hidden="true">
+          1–5 · ← → · SCROLL TO NAVIGATE · ESC BACK
+          {route.station === 'core' ? ' · CLICK THE CORE / SPACE TO PULSE' : ''}
+        </p>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={btn} onClick={toggleSound} aria-pressed={soundOn}>
+              Sound: {soundOn ? 'On' : 'Off'}
+            </button>
+            <label className="pointer-events-auto flex items-center gap-2 border border-core/30 bg-navy/40 px-3 py-1.5 tracking-widest uppercase">
+              Quality
+              <select
+                value={tier}
+                onChange={(e) => setTier(e.target.value as Tier, true)}
+                className="bg-navy text-core uppercase"
+              >
+                {TIERS.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button type="button" className={btn} onClick={() => setMode('simple')}>
+              Simple mode
+            </button>
+          </div>
+
+          <nav aria-label="Stations">
+            <ol className="flex gap-1">
+              {STATION_IDS.map((id, i) => {
+                const active = route.station === id;
+                return (
+                  <li key={id}>
+                    <button
+                      type="button"
+                      onClick={() => navigateTo(STATIONS[id].path)}
+                      aria-current={active ? 'location' : undefined}
+                      aria-label={`${STATIONS[id].navLabel} (${STATIONS[id].label})`}
+                      className={`${btn} ${active ? 'border-core bg-core/10 text-core' : ''}`}
+                    >
+                      <span className="text-gold">{i + 1}</span>
+                      <span className="hidden sm:inline"> {STATIONS[id].navLabel}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
+        </div>
       </div>
     </div>
   );

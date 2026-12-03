@@ -71,3 +71,115 @@ html.simple .skip-3d {
     transparent 1px 3px
   );
 }
+
+/* ---- HUD layout: respect notches and browser UI ---- */
+.hud {
+  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+    max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+}
+
+/* Transit banner: centered, monospace, scanline-cut. */
+.transit-banner {
+  position: absolute;
+  top: 18%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 1rem;
+  font-family: var(--font-display);
+  font-size: clamp(1rem, 3vw, 1.75rem);
+  letter-spacing: 0.4em;
+  color: var(--color-core);
+  text-shadow: 0 0 18px rgb(77 235 255 / 0.6);
+  animation: transit-in 0.25s ease-out;
+  white-space: nowrap;
+}
+.transit-banner .arrow {
+  color: var(--color-gold);
+}
+.transit-banner .dest {
+  color: #fff;
+}
+@keyframes transit-in {
+  from {
+    opacity: 0;
+    letter-spacing: 0.8em;
+  }
+}
+
+/* 3D-anchored station labels. */
+.station-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
+  background: rgb(5 8 15 / 0.55);
+  color: #fff;
+  font: 14px var(--font-mono);
+  letter-spacing: 0.25em;
+  cursor: pointer;
+  transition:
+    opacity 0.3s,
+    border-color 0.2s;
+  white-space: nowrap;
+}
+.station-label:hover {
+  border-color: var(--accent);
+}
+.station-label .code {
+  color: var(--accent);
+  font-size: 11px;
+}
+.station-label.faded,
+.station-label.far {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Focus brackets around the active object. */
+.focus-brackets {
+  width: 300px;
+  height: 300px;
+  pointer-events: none;
+  --c: rgb(77 235 255 / 0.85);
+  background:
+    linear-gradient(var(--c), var(--c)) top left / 28px 2px,
+    linear-gradient(var(--c), var(--c)) top left / 2px 28px,
+    linear-gradient(var(--c), var(--c)) top right / 28px 2px,
+    linear-gradient(var(--c), var(--c)) top right / 2px 28px,
+    linear-gradient(var(--c), var(--c)) bottom left / 28px 2px,
+    linear-gradient(var(--c), var(--c)) bottom left / 2px 28px,
+    linear-gradient(var(--c), var(--c)) bottom right / 28px 2px,
+    linear-gradient(var(--c), var(--c)) bottom right / 2px 28px;
+  background-repeat: no-repeat;
+  animation: brackets-in 0.4s ease-out;
+}
+@keyframes brackets-in {
+  from {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+}
+
+/* Reduced-motion cut between stations. */
+#fade {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: var(--color-navy);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease;
+}
+#fade.on {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .transit-banner,
+  .focus-brackets {
+    animation: none;
+  }
+}

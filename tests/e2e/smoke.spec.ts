@@ -106,3 +106,83 @@ test.describe('without JavaScript', () => {
     }
   });
 });
+
+const stationLabel = (page: Page) => page.locator('.hud [aria-live]');
+
+async function enterWorld(page: Page) {
+  await page.locator('#boot-enter').click({ timeout: 40_000 });
+  await expect.poll(() => frames(page), { timeout: 30_000 }).toBeGreaterThan(30);
+}
+
+test('every station is reachable by HUD, wheel, arrows and Esc', async ({ page }, info) => {
+  const errors = trackErrors(page);
+  await page.goto('./');
+  await enterWorld(page);
+
+  // HUD nav → flight with warp streaks + transit banner.
+  await page.getByRole('button', { name: /^Projects/ }).click();
+  await expect(page.locator('.transit-banner')).toBeVisible();
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: info.outputPath('transit.png') });
+  await expect(stationLabel(page)).toHaveText('ASSEMBLY LINE', { timeout: 5000 });
+  await expect(page).toHaveURL(/\/assembly$/);
+  // The station's own floating label is shown (near); far ones are hidden.
+  await expect(
+    page.locator('.station-label:not(.far)', { hasText: 'ASSEMBLY LINE' }),
+  ).toBeVisible();
+  await expect(page.locator('.station-label:not(.far)', { hasText: 'ARCHIVE' })).toHaveCount(0);
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(2000);
+  await page.screenshot({ path: info.outputPath('assembly.png') });
+
+  // Wheel → next station.
+  await page.mouse.move(640, 400);
+  await page.mouse.wheel(0, 120);
+  await expect(stationLabel(page)).toHaveText('SCHEMATICS', { timeout: 5000 });
+  await expect(page).toHaveURL(/\/skills$/);
+
+  // Arrow → next station.
+  await page.keyboard.press('ArrowRight');
+  await expect(stationLabel(page)).toHaveText('ARCHIVE', { timeout: 5000 });
+  await expect(page).toHaveURL(/\/about$/);
+
+  // HUD nav button.
+  await page.getByRole('button', { name: /^Contact/ }).click();
+  await expect(stationLabel(page)).toHaveText('COMMS', { timeout: 5000 });
+  await expect(page).toHaveURL(/\/contact$/);
+
+  // Esc → back to the core.
+  await page.keyboard.press('Escape');
+  await expect(stationLabel(page)).toHaveText('CORE HALL', { timeout: 5000 });
+
+  // Browser back retraces the history.
+  await page.goBack();
+  await expect(page).toHaveURL(/\/contact$/);
+  await expect(stationLabel(page)).toHaveText('COMMS', { timeout: 5000 });
+
+  expect(errors).toEqual([]);
+});
+
+test('deep link boots straight into its station', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('./contact');
+  await expect(page.locator('#root h1')).toHaveText('Contact');
+  await enterWorld(page);
+  await expect(stationLabel(page)).toHaveText('COMMS');
+  expect(errors).toEqual([]);
+});
+
+test.describe('reduced motion', () => {
+  test.use({ reducedMotion: 'reduce' });
+  test('flights become quick cuts', async ({ page }) => {
+    const errors = trackErrors(page);
+    await page.goto('./');
+    await enterWorld(page);
+    const t0 = Date.now();
+    await page.getByRole('button', { name: /^Contact/ }).click();
+    await expect(stationLabel(page)).toHaveText('COMMS', { timeout: 3000 });
+    expect(Date.now() - t0).toBeLessThan(1500);
+    await expect(page).toHaveURL(/\/contact$/);
+    expect(errors).toEqual([]);
+  });
+});

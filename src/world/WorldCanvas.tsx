@@ -5,15 +5,18 @@ import { TIER_SETTINGS } from '../lib/device';
 import { useQuality } from '../state/useQuality';
 import { bootLog } from '../ui/bootScreen';
 import { BootBenchmark } from './BootBenchmark';
+import { CameraReadout } from './CameraReadout';
 import { CameraRig } from './CameraRig';
 import { Environment } from './Environment';
 import { CoreGlow } from './fx/CoreGlow';
+import { WarpStreaks } from './fx/WarpStreaks';
 import { Core } from './objects/Core';
 import { Lighting } from './Lighting';
 import { PostFX } from './PostFX';
 import { Swarm } from './particles/Swarm';
 import { Placeholders } from './stations/Placeholders';
 import { STATIONS } from './layout';
+import { StationLabels } from './StationLabels';
 
 // Dev-only tooling. The ternary on import.meta.env.DEV is statically removed in
 // production builds, so leva and the stats panel never reach the prod bundle.
@@ -51,6 +54,7 @@ export function WorldCanvas() {
 
   return (
     <Canvas
+      aria-hidden="true"
       // Pause the loop completely while the tab is hidden.
       frameloop={visible ? 'always' : 'never'}
       dpr={[1, settings.dpr]}
@@ -63,8 +67,11 @@ export function WorldCanvas() {
       <Core />
       <CoreGlow />
       <Placeholders />
+      <StationLabels />
+      <WarpStreaks count={tier === 'low' ? 160 : 360} />
       <Swarm />
       <CameraRig />
+      <CameraReadout />
       <BootBenchmark />
       <PostFX tier={tier} />
       {DevTools && (

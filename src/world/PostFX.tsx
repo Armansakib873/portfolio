@@ -13,16 +13,28 @@ import {
   Noise,
   Vignette,
 } from '@react-three/postprocessing';
-import { useMemo } from 'react';
+import { useFrame } from '@react-three/fiber';
 import { Vector2 } from 'three';
 import type { Tier } from '../lib/device';
+import { flight } from './flight';
 import { useTuning } from './tuning';
+
+// The effect keeps a reference to this vector, so mutating it per frame
+// animates the aberration without re-rendering the composer.
+const caOffset = new Vector2(0.0006, 0.0004);
+
+/** Chromatic aberration: barely there at rest, spikes mid-flight. */
+function useAberrationSpike() {
+  useFrame(() => {
+    const k = 1 + flight.warp * 7;
+    caOffset.set(0.0006 * k, 0.0004 * k);
+  });
+}
 
 export function PostFX({ tier }: { tier: Tier }) {
   const intensity = useTuning((s) => s.bloomIntensity);
   const threshold = useTuning((s) => s.bloomThreshold);
-  // Very subtle; Phase 7 spikes it during transit.
-  const caOffset = useMemo(() => new Vector2(0.0006, 0.0004), []);
+  useAberrationSpike();
   if (tier === 'fallback') return null;
 
   if (tier === 'low') {
