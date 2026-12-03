@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-label="Placeholder cover">
+  <rect width="1600" height="900" fill="#05080F"/>
+  <g stroke="#1A2230" stroke-width="1">
+    <path d="M0 150H1600M0 300H1600M0 450H1600M0 600H1600M0 750H1600M200 0V900M400 0V900M600 0V900M800 0V900M1000 0V900M1200 0V900M1400 0V900"/>
+  </g>
+  <g fill="none" stroke="#4DEBFF" stroke-width="3">
+    <path d="M60 60h80M60 60v80M1540 60h-80M1540 60v80M60 840h80M60 840v-80M1540 840h-80M1540 840v-80"/>
+    <circle cx="800" cy="450" r="120" opacity=".6"/>
+    <circle cx="800" cy="450" r="60"/>
+  </g>
+  <text x="800" y="660" fill="#4DEBFF" font-family="monospace" font-size="36" text-anchor="middle" letter-spacing="8">IMAGE PENDING</text>
+</svg>

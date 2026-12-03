@@ -1,0 +1,86 @@
+import type { TimelineEntry } from './schema';
+
+// Source: owner's CV + GitHub. Newest first.
+export const timeline = [
+  {
+    id: 'aurora',
+    kind: 'work',
+    title: 'Medical Technologist (Laboratory Medicine)',
+    org: 'Aurora Specialized Hospital',
+    place: 'Kakrail, Dhaka',
+    start: '2025-04',
+    end: null,
+    points: [
+      'Specialised tests in biochemistry, immunology, serology, microbiology, clinical pathology and blood transfusion.',
+    ],
+  },
+  {
+    id: 'labgenie',
+    kind: 'milestone',
+    title: 'Lab software in production use',
+    org: 'labGenie · LabINV · LabRoster',
+    place: 'GitHub',
+    start: '2026-01',
+    end: null,
+    points: [
+      'A suite of web tools for calculations, inventory and rosters, built from bench experience.',
+    ],
+  },
+  {
+    id: 'easylab',
+    kind: 'milestone',
+    title: 'First website shipped',
+    org: 'EasyLab',
+    place: 'GitHub',
+    start: '2025-04',
+    end: null,
+    points: ['The first lab-focused website, the start of building software alongside lab work.'],
+  },
+  {
+    id: 'thyrocare',
+    kind: 'work',
+    title: 'Medical Technologist (Laboratory Medicine)',
+    org: 'Thyrocare Bangladesh Ltd',
+    place: 'Gulshan, Dhaka',
+    start: '2023-03',
+    end: '2024-12',
+    points: [
+      'Specialised tests in biochemistry, immunology, ELISA and serology.',
+      'Led digitalisation: paperless workflows and digital record-keeping.',
+      'Kept strict CAP accreditation compliance through precise documentation.',
+    ],
+  },
+  {
+    id: 'delta',
+    kind: 'work',
+    title: 'Medical Technologist (Laboratory Medicine)',
+    org: 'Delta Health Care, Ctg Ltd',
+    place: 'Panchlaish, Chattogram',
+    start: '2021-06',
+    end: '2022-11',
+    points: [
+      'Critical sample testing and rapid reporting for ICU, HDU and NICU with a 30-minute emergency TAT.',
+      'Immunological testing including tumour markers, hormones and autoimmune panels.',
+    ],
+  },
+  {
+    id: 'bsc',
+    kind: 'education',
+    title: 'BSc in Health Technology (Laboratory Medicine)',
+    org: 'Bangladesh Institute of Child Health · University of Dhaka',
+    place: 'Shyamoli, Dhaka',
+    start: 'ongoing',
+    end: null,
+    points: ['Faculty of Medicine, University of Dhaka. In progress.'],
+  },
+  {
+    id: 'diploma',
+    kind: 'education',
+    title: 'Diploma in Medical Technology (Laboratory Medicine)',
+    org: 'Institute of Health Technology',
+    place: 'Fouzderhat, Chattogram',
+    start: '2018',
+    end: '2021',
+    points: ['State Medical Faculty of Bangladesh.'],
+  },
+] satisfies TimelineEntry[];
