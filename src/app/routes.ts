@@ -3,6 +3,26 @@ import { projects } from '../content/projects';
 import type { WorldState } from '../state/fsm';
 import { STATIONS, STATION_IDS, type StationId } from '../world/layout';
 
+/**
+ * Site base path without trailing slash: '' at a domain root, '/portfolio' on
+ * GitHub Pages (set via BASE_PATH at build time). Internal paths never include it.
+ */
+export const BASE = (import.meta.env.BASE_URL ?? '/').replace(/\/+$/, '');
+
+/** Internal path → URL path on this host. */
+export function withBase(path: string): string {
+  if (!BASE) return path;
+  return path === '/' ? `${BASE}/` : BASE + path;
+}
+
+/** URL path on this host → internal path. */
+export function stripBase(pathname: string): string {
+  if (BASE && (pathname === BASE || pathname.startsWith(`${BASE}/`))) {
+    return pathname.slice(BASE.length) || '/';
+  }
+  return pathname;
+}
+
 export interface Route {
   station: StationId;
   slug: string | null;

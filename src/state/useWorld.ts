@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { parsePath } from '../app/routes';
+import { parsePath, stripBase } from '../app/routes';
 import { initialState, reduce, type WorldEvent, type WorldState } from './fsm';
 
 interface WorldStore {
@@ -10,7 +10,7 @@ interface WorldStore {
   setWorldActive: (v: boolean) => void;
 }
 
-const start = parsePath(typeof location === 'undefined' ? '/' : location.pathname);
+const start = parsePath(typeof location === 'undefined' ? '/' : stripBase(location.pathname));
 
 export const useWorld = create<WorldStore>((set, get) => ({
   state: initialState(start.station, start.slug),

@@ -14,10 +14,13 @@ function cleanUrls(): Plugin {
     name: 'forge:clean-urls',
     configurePreviewServer(server) {
       const outDir = server.config.build.outDir;
+      const base = server.config.base.replace(/\/+$/, '');
       server.middlewares.use((req, _res, next) => {
-        const path = (req.url ?? '/').split('?')[0]!;
+        const full = (req.url ?? '/').split('?')[0]!;
+        // Look up the file without the base, but keep the base in the rewritten URL.
+        const path = base && full.startsWith(base) ? full.slice(base.length) || '/' : full;
         if (path !== '/' && !path.includes('.') && existsSync(join(outDir, path, 'index.html'))) {
-          req.url = `${path.replace(/\/$/, '')}/index.html`;
+          req.url = `${full.replace(/\/$/, '')}/index.html`;
         }
         next();
       });
@@ -26,6 +29,8 @@ function cleanUrls(): Plugin {
 }
 
 export default defineConfig({
+  // GitHub Pages serves the site from /portfolio/; BASE_PATH is set by the deploy workflow.
+  base: process.env.BASE_PATH ?? '/',
   plugins: [react(), tailwindcss(), glsl({ minify: true }), cleanUrls()],
   build: { target: 'es2022' },
   test: { environment: 'node', include: ['tests/unit/**/*.test.ts'] },

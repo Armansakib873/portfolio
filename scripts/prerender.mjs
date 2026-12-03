@@ -27,6 +27,16 @@ for (const path of paths) {
   console.log(`prerendered ${path}`);
 }
 
+// GitHub Pages has no rewrites: unknown paths get 404.html. Serve the shell
+// (home content); the client sees the route mismatch and renders the right page.
+{
+  const { html, head } = render('/');
+  writeFileSync(
+    join(dist, '404.html'),
+    template.replace('<!--app-head-->', head).replace('<!--app-html-->', html),
+  );
+}
+
 const today = new Date().toISOString().slice(0, 10);
 const urls = paths
   .map((p) => `  <url><loc>${siteUrl}${p === '/' ? '' : p}</loc><lastmod>${today}</lastmod></url>`)

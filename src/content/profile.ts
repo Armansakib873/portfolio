@@ -17,6 +17,6 @@ export const profile = {
     github: 'https://github.com/Armansakib873',
     linkedin: 'https://www.linkedin.com/in/mdarmanhossain-a5204a199',
   },
-  // DEMO: replace with the real domain once deployed.
-  siteUrl: 'https://the-forge.vercel.app',
+  // GitHub Pages project site. Change when a custom domain is set up.
+  siteUrl: 'https://armansakib873.github.io/portfolio',
 } satisfies Profile;

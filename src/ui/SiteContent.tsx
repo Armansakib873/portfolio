@@ -8,7 +8,7 @@ import { profile } from '../content/profile';
 import { getProject, projects } from '../content/projects';
 import { skillGroups } from '../content/skills';
 import { timeline } from '../content/timeline';
-import { routeToPath, type Route } from '../app/routes';
+import { routeToPath, withBase, type Route } from '../app/routes';
 import { STATIONS, STATION_IDS } from '../world/layout';
 
 interface Props {
@@ -28,7 +28,7 @@ function Link(props: { href: string; children: ReactNode; current?: boolean }) {
   };
   return (
     <a
-      href={props.href}
+      href={withBase(props.href)}
       onClick={onClick}
       aria-current={props.current ? 'page' : undefined}
       className="underline-offset-4 hover:text-core hover:underline aria-[current=page]:text-core"
@@ -115,7 +115,7 @@ export function SiteContent({ route, onNavigate }: Props) {
               </h1>
               <p className="text-lg">{project.tagline}</p>
               <img
-                src={project.media.cover.src}
+                src={withBase(project.media.cover.src)}
                 alt={project.media.cover.alt}
                 width={1600}
                 height={900}

@@ -4,7 +4,7 @@
  */
 import { useWorld } from '../state/useWorld';
 import { getMeta } from './meta';
-import { normalizePath, parsePath, routeToPath, stateToRoute } from './routes';
+import { normalizePath, parsePath, routeToPath, stateToRoute, stripBase, withBase } from './routes';
 
 let fromHistory = false;
 
@@ -20,7 +20,7 @@ export function navigateTo(path: string): void {
 export function initRouter(): () => void {
   const onPop = () => {
     fromHistory = true;
-    navigateTo(location.pathname);
+    navigateTo(stripBase(location.pathname));
     fromHistory = false;
   };
   window.addEventListener('popstate', onPop);
@@ -30,9 +30,9 @@ export function initRouter(): () => void {
     const route = stateToRoute(s.state);
     const path = routeToPath(route);
     document.title = getMeta(route).title;
-    if (normalizePath(location.pathname) === path) return;
-    if (fromHistory) history.replaceState(null, '', path);
-    else history.pushState(null, '', path);
+    if (normalizePath(stripBase(location.pathname)) === path) return;
+    if (fromHistory) history.replaceState(null, '', withBase(path));
+    else history.pushState(null, '', withBase(path));
   });
 
   return () => {
