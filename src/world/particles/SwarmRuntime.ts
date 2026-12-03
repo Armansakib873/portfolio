@@ -99,11 +99,13 @@ export class SwarmRuntime {
         spin: 0,
         center: new Vector3(...shapes[slice.id].offset),
         boundsY: pool.bounds[i]!,
+        build: 1,
       };
     });
     this.groups = groups;
     this.params = {
       groups: GROUP_IDS.map((id) => groups[id]),
+      emitters: [FAR.clone(), FAR.clone(), FAR.clone()],
       stagger: 0.8,
       spring: 9,
       baseDamping: 0.9,
@@ -155,6 +157,16 @@ export class SwarmRuntime {
 
   setSpin(id: GroupId, spin: number): void {
     this.groups[id].spin = spin;
+  }
+
+  /** Build gate for a group (see GroupParams.build). */
+  setBuild(id: GroupId, build: number): void {
+    this.groups[id].build = build;
+  }
+
+  /** Arm-tip emitter positions (copied every frame by the assembly line). */
+  setEmitters(points: readonly Vector3[]): void {
+    points.forEach((p, i) => this.params.emitters[i]?.copy(p));
   }
 
   /** Change particle count live (quality tier change). */

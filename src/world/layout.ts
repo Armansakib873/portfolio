@@ -93,3 +93,24 @@ export const STATIONS: Record<StationId, StationDef> = {
     camera: stationCamera(0, RING),
   },
 };
+
+/**
+ * Close-up for a project detail: the camera pushes in on the station's hero
+ * object and aims to its right, so the object sits in the left part of the
+ * screen and the detail panel (right side) doesn't cover it.
+ */
+export function detailCamera(id: StationId, heroY = 4.2): Waypoint {
+  const [x, , z] = STATIONS[id].position;
+  const len = Math.hypot(x, z) || 1;
+  const ox = x / len; // outward, toward the station camera
+  const oz = z / len;
+  // Camera-right when looking inward (forward = −outward): (oz, 0, −ox).
+  const rx = oz;
+  const rz = -ox;
+  const lookAt: Vec3 = [x + rx * 2.4, heroY, z + rz * 2.4];
+  return {
+    position: [lookAt[0] + ox * 9, heroY + 1.2, lookAt[2] + oz * 9],
+    lookAt,
+    fov: 45,
+  };
+}

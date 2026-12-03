@@ -7,6 +7,8 @@ import { useQuality } from '../../state/useQuality';
 import { useBoot } from '../bootState';
 import { useTuning } from '../tuning';
 import { BOOT_CLOUD } from './scenes';
+import { assemblyBus } from '../assembly/bus';
+import { swarm, useSwarmReady } from './swarmHandle';
 import { SwarmRuntime } from './SwarmRuntime';
 import { useSwarmDirector } from './useSwarmDirector';
 
@@ -43,6 +45,8 @@ export function Swarm() {
       if (cancelled) return r.dispose();
       rt = r;
       runtime.current = r;
+      swarm.current = r;
+      useSwarmReady.getState().set(true);
       scene.add(r.points);
       report(r, floatRT ? 'float' : 'half', 0);
       setReady(true);
@@ -54,6 +58,8 @@ export function Swarm() {
         rt.dispose();
       }
       runtime.current = null;
+      swarm.current = null;
+      useSwarmReady.getState().set(false);
     };
   }, [get]);
 
@@ -91,6 +97,7 @@ export function Swarm() {
     // Clamp dt so a stalled tab or frame spike can't explode the simulation.
     const dt = Math.min(delta, 1 / 30);
     const h = state.size.height * state.viewport.dpr;
+    rt.setEmitters(assemblyBus.emitters);
     rt.update(dt, state.clock.elapsedTime, state.camera, h, useTuning.getState());
     frames.current++;
     if (frames.current % 60 === 0) {

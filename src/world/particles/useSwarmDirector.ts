@@ -56,7 +56,10 @@ export function useSwarmDirector(
   useEffect(() => {
     const rt = runtime.current;
     if (!ready || !rt || !entered) return;
+    // The Assembly Line drives the hero itself (build sequence).
+    if (station === 'assembly') return;
     let cancelled = false;
+    rt.setBuild('hero', 1);
     rt.assembleGroup('hero', 1, 1);
     if (station === 'core') {
       void heroIdentity().then((identity) => {

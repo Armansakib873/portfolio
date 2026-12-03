@@ -39,7 +39,8 @@ function Platform({ id }: { id: StationId }) {
         <ringGeometry args={[5.7, 5.85, 64]} />
         <meshBasicMaterial color={st.accent} toneMapped={false} />
       </mesh>
-      <mesh ref={beacon}>
+      {/* The Assembly Line builds its own object where the beacon would float. */}
+      <mesh ref={beacon} visible={id !== 'assembly'}>
         <octahedronGeometry args={[0.5]} />
         <meshStandardMaterial
           color="#000"

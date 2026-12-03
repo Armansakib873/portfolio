@@ -15,10 +15,19 @@ export interface GroupParams {
   spin: number;
   center: Vector3;
   boundsY: [number, number];
+  /**
+   * Build progress 0 → 1 (bottom to top). Particles above it wait in the
+   * reservoir (morph snapshot), the band just above it gathers at the nearest
+   * arm-tip emitter, and everything below has flown to its final target.
+   * 1 = no build gating.
+   */
+  build: number;
 }
 
 export interface SimParams {
   groups: GroupParams[];
+  /** Arm-tip positions that feed the build (always 3). */
+  emitters: Vector3[];
   stagger: number;
   spring: number;
   baseDamping: number;

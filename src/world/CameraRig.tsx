@@ -11,7 +11,7 @@ import { prefersReducedMotion } from '../lib/device';
 import { arcMidpoint, flightDuration, type V3 } from '../lib/flightPath';
 import { useWorld } from '../state/useWorld';
 import { flight, input } from './flight';
-import { STATIONS } from './layout';
+import { detailCamera, STATIONS } from './layout';
 
 const IDLE_MS = 20_000;
 const tmp = new Vector3();
@@ -104,6 +104,26 @@ export function CameraRig() {
       flight.warp = 0;
     };
   }, [mode, target, get, dispatch]);
+
+  // Project detail: push in on the object; closing pulls back to the station pose.
+  const station = useWorld((s) => s.state.station);
+  const detail = mode === 'detail';
+  const wasDetail = useRef(false);
+  useEffect(() => {
+    if (mode === 'transit') return;
+    if (!detail && !wasDetail.current) return;
+    wasDetail.current = detail;
+    const wp = detail ? detailCamera(station) : STATIONS[station].camera;
+    const [x, y, z] = wp.position;
+    const [lx, ly, lz] = wp.lookAt;
+    const duration = prefersReducedMotion() ? 0.01 : 1.1;
+    const tl = gsap.timeline();
+    tl.to(base.current, { x, y, z, duration, ease: 'power3.inOut' }, 0);
+    tl.to(look.current, { x: lx, y: ly, z: lz, duration, ease: 'power3.inOut' }, 0);
+    return () => {
+      tl.kill();
+    };
+  }, [detail, mode, station]);
 
   useFrame(({ camera, pointer }, dt) => {
     if (!flying.current && !prefersReducedMotion()) {

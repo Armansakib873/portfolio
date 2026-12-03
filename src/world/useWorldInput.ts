@@ -1,11 +1,13 @@
 /**
  * World input (plan 3.2): 1–5 jump to stations, ←/→ step through stations
- * (items take over in Phase 5), Esc goes back, Space pulses the core, one
+ * (at the Assembly Line: through projects; Enter opens one), Esc goes back
+ * (closes a project first), Space pulses the core, one
  * wheel notch = next/previous station (debounced), horizontal swipe on touch.
  * Every input also resets the idle timer used by the camera's idle orbit.
  */
 import { useEffect } from 'react';
 import { useWorld } from '../state/useWorld';
+import { openCurrentProject, stepProject } from './assembly/projectNav';
 import { emitPulse } from './events';
 import { input } from './flight';
 import { STATION_IDS } from './layout';
@@ -36,8 +38,20 @@ export function useWorldInput(): void {
       const id = STATION_IDS[Number(e.key) - 1];
       if (id && e.key !== ' ') dispatch({ type: 'GO', to: id });
       else if (e.key === 'Escape') dispatch({ type: 'BACK' });
-      else if (e.key === 'ArrowRight') stepStation(1);
-      else if (e.key === 'ArrowLeft') stepStation(-1);
+      else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        const dir = e.key === 'ArrowRight' ? 1 : -1;
+        const atAssembly =
+          state.station === 'assembly' && (state.mode === 'idle' || state.mode === 'detail');
+        if (atAssembly) stepProject(dir);
+        else stepStation(dir);
+      } else if (
+        e.key === 'Enter' &&
+        state.station === 'assembly' &&
+        state.mode === 'idle' &&
+        !el?.closest('button, a')
+      ) {
+        openCurrentProject();
+      }
       // Space pulses the core (unless a button has focus: Space clicks it).
       else if (e.key === ' ' && state.station === 'core' && !el?.closest('button, a')) {
         e.preventDefault();

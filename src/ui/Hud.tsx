@@ -12,6 +12,8 @@ import { useAudio } from '../state/useAudio';
 import { useQuality } from '../state/useQuality';
 import { useWorld } from '../state/useWorld';
 import { STATIONS, STATION_IDS } from '../world/layout';
+import { ProjectCard } from './ProjectCard';
+import { ProjectPanel } from './ProjectPanel';
 
 function Clock() {
   const [now, setNow] = useState(() => new Date());
@@ -47,7 +49,11 @@ export function Hud() {
       <div className="flex items-start justify-between gap-4">
         <p className="tracking-[0.3em] text-core">{profile.wordmark}</p>
         <div className="text-right leading-relaxed">
-          <p className="font-display text-sm tracking-widest text-white" aria-live="polite">
+          <p
+            id="hud-station"
+            className="font-display text-sm tracking-widest text-white"
+            aria-live="polite"
+          >
             {transit ? `TRANSIT → ${st.label}` : st.label}
           </p>
           <p className="text-ink/60">
@@ -59,6 +65,9 @@ export function Hud() {
         </div>
       </div>
 
+      <ProjectCard />
+      <ProjectPanel />
+
       {transit && (
         <div className="transit-banner" aria-hidden="true">
           <span>TRANSIT</span>
@@ -69,7 +78,9 @@ export function Hud() {
 
       <div className="flex flex-col gap-3">
         <p className="hidden text-center tracking-widest text-ink/40 md:block" aria-hidden="true">
-          1–5 · ← → · SCROLL TO NAVIGATE · ESC BACK
+          {route.station === 'assembly'
+            ? '← → SWITCH PROJECT · ENTER / CLICK TO EXPLORE · 1–5 STATIONS · ESC BACK'
+            : '1–5 · ← → · SCROLL TO NAVIGATE · ESC BACK'}
           {route.station === 'core' ? ' · CLICK THE CORE / SPACE TO PULSE' : ''}
         </p>
         <div className="flex flex-wrap items-end justify-between gap-3">

@@ -16,6 +16,8 @@ uniform float uAssemble[MAX_GROUPS];  // 0 = free cloud, 1 = locked to shape
 uniform float uSpin[MAX_GROUPS];      // target rotation around the group's Y axis
 uniform vec2 uBoundsY[MAX_GROUPS];    // shape height range, for a bottom-up sweep
 uniform vec3 uGroupCenter[MAX_GROUPS];
+uniform float uBuild[MAX_GROUPS];     // build progress, 1 = no gating
+uniform vec3 uEmitters[3];            // robotic arm tool tips
 
 uniform float uStagger;
 uniform float uSpring;        // spring stiffness k
@@ -60,6 +62,25 @@ void main() {
   m = m * m * (3.0 - 2.0 * m);
   vec3 target = mix(texture2D(tTargetA, vUv).xyz, tb, m);
   target = spinY(target, center, uTime * uSpin[g]);
+
+  // Nano-build gate: the shape "prints" bottom to top. Particles well above
+  // the build line wait in the reservoir (the cloud snapshot taken when the
+  // build started); a thin band just above it gathers at the nearest arm tip;
+  // once the line passes them they fly from the tip to their place.
+  float built = uBuild[g];
+  if (built < 0.999) {
+    const float band = 0.06;
+    if (h > built + band) {
+      target = texture2D(tTargetA, vUv).xyz;
+    } else if (h > built) {
+      vec3 e = uEmitters[0];
+      float dm = distance(tb, e);
+      float d1 = distance(tb, uEmitters[1]);
+      if (d1 < dm) { dm = d1; e = uEmitters[1]; }
+      if (distance(tb, uEmitters[2]) < dm) e = uEmitters[2];
+      target = e + (vec3(fract(seed * 13.17), fract(seed * 7.31), fract(seed * 3.77)) - 0.5) * 0.35;
+    }
+  }
 
   // Spring toward the target. Damping c = 2*sqrt(k) is critical damping:
   // the fastest settle without overshoot, so locked shapes don't wobble.

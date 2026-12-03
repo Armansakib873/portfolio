@@ -5,6 +5,7 @@ import { TIER_SETTINGS } from '../lib/device';
 import { useQuality } from '../state/useQuality';
 import { bootLog } from '../ui/bootScreen';
 import { BootBenchmark } from './BootBenchmark';
+import { AssemblyLine } from './assembly/AssemblyLine';
 import { CameraReadout } from './CameraReadout';
 import { CameraRig } from './CameraRig';
 import { Environment } from './Environment';
@@ -67,6 +68,7 @@ export function WorldCanvas() {
       <Core />
       <CoreGlow />
       <Placeholders />
+      <AssemblyLine />
       <StationLabels />
       <WarpStreaks count={tier === 'low' ? 160 : 360} />
       <Swarm />

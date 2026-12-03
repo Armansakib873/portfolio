@@ -33,3 +33,9 @@ One dated line per non-obvious decision: what, why, alternatives rejected.
 - 2026-12-04: Station labels mount only after ENTER. On the canvas's first commit, the first drei <Html> instance never attached its element (its group ref was still empty), so one label silently went missing.
 - 2026-12-04: Station labels are distance-faded (> 40 units hidden) instead of drei `occlude`: occlusion raycasts would hit the 65k-vertex particle Points every frame.
 - 2026-12-04: `#world` is no longer aria-hidden (the HUD lives inside it); only the canvas is.
+- 2026-12-04: Robotic arm IK is analytic (base yaw + two-bone law of cosines, elbow-up, joint limits) in `lib/ik.ts`; joints follow it through closed-form critically damped springs with a max angular speed (`lib/springs.ts`) for a servo feel. Plan offered FABRIK; analytic is exact, cheaper and unit-testable for a 3-joint arm.
+- 2026-12-04: Nano-build is a shader gate (`uBuild`, `uEmitters`): above the build line particles wait in the reservoir (the cloud snapshot), a 6% band gathers at the nearest arm tip, below it they fly to the surface. Only ~6% of the hero group sits at the tips at once, so tips don't blow out under additive blending.
+- 2026-12-04: Assembly ←/→ switch projects (stations elsewhere); Enter opens the current project. The wheel still steps stations everywhere.
+- 2026-12-04: Project detail = FSM `detail` + camera push-in (`detailCamera`) that aims right of the object so the right-side panel never covers it.
+- 2026-12-04: Simple mode offers "Switch to 3D" (only when WebGL2 exists). Rendered after hydration via useSyncExternalStore, since the prerendered HTML can't know the device.
+- 2026-12-04: `test:e2e` passes the test directory explicitly; plain `playwright test` started reporting "No tests found" on this machine.

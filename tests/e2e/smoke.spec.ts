@@ -107,7 +107,7 @@ test.describe('without JavaScript', () => {
   });
 });
 
-const stationLabel = (page: Page) => page.locator('.hud [aria-live]');
+const stationLabel = (page: Page) => page.locator('#hud-station');
 
 async function enterWorld(page: Page) {
   await page.locator('#boot-enter').click({ timeout: 40_000 });
@@ -185,4 +185,84 @@ test.describe('reduced motion', () => {
     await expect(page).toHaveURL(/\/contact$/);
     expect(errors).toEqual([]);
   });
+});
+
+const card = (page: Page) => page.locator('.project-card');
+
+test('assembly line: arms build each project, switching and detail panel work', async ({
+  page,
+}, info) => {
+  const errors = trackErrors(page);
+  await page.goto('./');
+  await enterWorld(page);
+  await page.getByRole('button', { name: /^Projects/ }).click();
+  await expect(stationLabel(page)).toHaveText('ASSEMBLY LINE', { timeout: 5000 });
+
+  // Mid-build: arms working, beams on, card says BUILDING.
+  await expect(card(page)).toContainText('labGenie');
+  await expect(card(page)).toContainText('BUILDING');
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(2200);
+  await page.screenshot({ path: info.outputPath('building.png') });
+  await expect(card(page)).toContainText('BUILD COMPLETE', { timeout: 8000 });
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: info.outputPath('built.png') });
+
+  // Arrow → next project; fast switching settles on the last one.
+  await page.keyboard.press('ArrowRight');
+  await expect(card(page)).toContainText('LabINV');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowLeft');
+  await expect(card(page)).toContainText('LabRoster');
+  await expect(card(page)).toContainText('BUILD COMPLETE', { timeout: 10_000 });
+
+  // Explore → camera pushes in, panel opens, URL follows.
+  await card(page)
+    .getByRole('button', { name: /explore/i })
+    .click();
+  const panel = page.locator('.project-panel');
+  await expect(panel).toBeVisible();
+  await expect(panel.getByRole('heading', { level: 2 })).toHaveText('LabRoster');
+  await expect(page).toHaveURL(/\/projects\/labroster$/);
+  await page.waitForTimeout(1600);
+  await page.screenshot({ path: info.outputPath('detail.png') });
+
+  // Next inside the panel updates URL and content.
+  await panel.getByRole('button', { name: /Next/ }).click();
+  await expect(page).toHaveURL(/\/projects\/mealcalpro$/);
+  await expect(panel.getByRole('heading', { level: 2 })).toHaveText('MealCalPro');
+
+  // Esc closes the panel back to the Assembly Line.
+  await page.keyboard.press('Escape');
+  await expect(panel).toHaveCount(0);
+  await expect(page).toHaveURL(/\/assembly$/);
+  await expect(card(page)).toContainText('MealCalPro');
+
+  expect(errors).toEqual([]);
+});
+
+test('deep link to a project opens its panel after enter', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('./projects/labinv');
+  await enterWorld(page);
+  await expect(page.locator('.project-panel h2')).toHaveText('LabINV');
+  expect(errors).toEqual([]);
+});
+
+test('simple mode can switch back to 3D', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem('seeded')) {
+      localStorage.setItem('forge:mode', 'simple');
+      sessionStorage.setItem('seeded', '1');
+    }
+  });
+  const errors = trackErrors(page);
+  await page.goto('./skills');
+  await expect(page.locator('#world canvas')).toHaveCount(0);
+  await page.getByRole('button', { name: /switch to 3d/i }).click();
+  await expect(page.locator('#world canvas')).toHaveCount(1, { timeout: 15_000 });
+  await expect(stationLabel(page)).toHaveText('SCHEMATICS', { timeout: 15_000 });
+  await expect(page.getByRole('button', { name: /switch to 3d/i })).toBeHidden();
+  expect(errors).toEqual([]);
 });
