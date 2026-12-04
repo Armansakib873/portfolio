@@ -13,6 +13,7 @@ import {
   type ShaderMaterial,
 } from 'three';
 import { CORE_POSITION, onPulse } from '../events';
+import { CORE_VEC, coreDim } from '../objects/coreDim';
 
 const shaftVert = /* glsl */ `
 varying vec2 vUv;
@@ -86,11 +87,12 @@ export function CoreGlow() {
   useFrame((state, dt) => {
     pulse.current *= Math.exp(-dt * 2.5);
     const p = pulse.current;
+    const dim = coreDim(state.camera.position.distanceTo(CORE_VEC));
     if (shaft.current) {
       shaft.current.uniforms.uTime!.value = state.clock.elapsedTime;
-      shaft.current.uniforms.uIntensity!.value = 0.35 * (1 + p * 2);
+      shaft.current.uniforms.uIntensity!.value = 0.35 * dim * (1 + p * 2);
     }
-    if (pool.current) pool.current.uniforms.uIntensity!.value = 0.45 * (1 + p * 2);
+    if (pool.current) pool.current.uniforms.uIntensity!.value = 0.45 * dim * (1 + p * 2);
 
     // Ripple: expands at the same speed as the particle shockwave (16 u/s).
     const mesh = ripple.current;

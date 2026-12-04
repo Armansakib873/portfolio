@@ -137,13 +137,13 @@ test('every station is reachable by HUD, wheel and Esc', async ({ page }, info) 
 
   // Wheel → next station.
   await page.mouse.move(640, 400);
-  await page.mouse.wheel(0, 120);
+  await page.mouse.wheel(0, 300);
   await expect(stationLabel(page)).toHaveText('SCHEMATICS', { timeout: 5000 });
   await expect(page).toHaveURL(/\/skills$/);
 
   // Wheel again → next station (arrows switch items at content stations).
   await page.mouse.move(640, 400);
-  await page.mouse.wheel(0, 120);
+  await page.mouse.wheel(0, 300);
   await expect(stationLabel(page)).toHaveText('ARCHIVE', { timeout: 5000 });
   await expect(page).toHaveURL(/\/about$/);
 

@@ -1,30 +1,34 @@
 /**
  * World input (plan 3.2): 1–5 jump to stations, ←/→ step through stations
  * (at the Assembly Line: through projects; Enter opens one), Esc goes back
- * (closes a project first), Space pulses the core, one
- * wheel notch = next/previous station (debounced), horizontal swipe on touch.
+ * (closes a project first), Space pulses the core, scrolling pulls the swarm
+ * toward the next/previous station and launches the trip past a threshold,
+ * horizontal swipe on touch.
  * Every input also resets the idle timer used by the camera's idle orbit.
  */
 import { useEffect } from 'react';
 import { useWorld } from '../state/useWorld';
 import { openCurrentProject, stepProject } from './assembly/projectNav';
 import { emitPulse } from './events';
-import { input } from './flight';
-import { STATION_IDS } from './layout';
+import { input, wheel } from './flight';
+import { STATION_IDS, type StationId } from './layout';
 import { isItemStation, useStationItems } from './stationItems';
 
-const WHEEL_DEBOUNCE_MS = 600;
-const WHEEL_MIN_DELTA = 30; // ignore tiny trackpad jitter
 const SWIPE_MIN_PX = 50;
+
+/** The station one step forward/back in nav order from where the visitor is heading. */
+export function neighborStation(dir: 1 | -1): StationId {
+  const { state } = useWorld.getState();
+  const here = state.queued ?? state.target ?? state.station;
+  const i = STATION_IDS.indexOf(here);
+  return STATION_IDS[(i + dir + STATION_IDS.length) % STATION_IDS.length]!;
+}
 
 /** Next/previous station in nav order, from where the visitor is heading. */
 export function stepStation(dir: 1 | -1): void {
   const { state, dispatch } = useWorld.getState();
   if (state.mode === 'boot') return;
-  const here = state.queued ?? state.target ?? state.station;
-  const i = STATION_IDS.indexOf(here);
-  const next = STATION_IDS[(i + dir + STATION_IDS.length) % STATION_IDS.length]!;
-  dispatch({ type: 'GO', to: next });
+  dispatch({ type: 'GO', to: neighborStation(dir) });
 }
 
 export function useWorldInput(): void {
@@ -63,13 +67,22 @@ export function useWorldInput(): void {
     };
 
     const world = document.getElementById('world');
-    let lastWheel = 0;
+    // Scroll builds up a pull toward the next station (the swarm leans that
+    // way, see Swarm.tsx); past the threshold the journey launches. Letting go
+    // springs the pull back.
     const onWheel = (e: WheelEvent) => {
       input.mark();
-      const now = performance.now();
-      if (Math.abs(e.deltaY) < WHEEL_MIN_DELTA || now - lastWheel < WHEEL_DEBOUNCE_MS) return;
-      lastWheel = now;
-      stepStation(e.deltaY > 0 ? 1 : -1);
+      const mode = useWorld.getState().state.mode;
+      if (mode === 'boot' || mode === 'transit') return;
+      // Reversing direction starts a fresh pull instead of cancelling slowly.
+      if (Math.sign(e.deltaY) !== Math.sign(wheel.acc)) wheel.acc = 0;
+      wheel.acc += e.deltaY;
+      wheel.last = performance.now();
+      if (Math.abs(wheel.acc) >= wheel.THRESHOLD) {
+        const dir = wheel.acc > 0 ? 1 : -1;
+        wheel.acc = 0;
+        stepStation(dir);
+      }
     };
 
     let start: { x: number; y: number } | null = null;

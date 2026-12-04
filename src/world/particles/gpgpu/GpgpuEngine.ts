@@ -116,6 +116,7 @@ export class GpgpuEngine implements ParticleEngine {
       uAngle: { value: this.uAngle },
       uBuild: { value: this.uBuild },
       uEmitters: { value: this.uEmitters },
+      uPull: { value: null },
       uBoundsY: { value: this.uBoundsY },
       uGroupCenter: { value: this.uCenter },
       uStagger: { value: 0.8 },
@@ -194,6 +195,7 @@ export class GpgpuEngine implements ParticleEngine {
     const u = this.velMat.uniforms;
     u.tPos!.value = this.pos[0].texture;
     u.tVel!.value = this.vel[0].texture;
+    u.uPull!.value = p.pull;
     u.uStagger!.value = p.stagger;
     u.uSpring!.value = p.spring;
     u.uBaseDamping!.value = p.baseDamping;

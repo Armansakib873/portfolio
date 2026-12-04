@@ -11,6 +11,7 @@ const specs: ShapeSpec[] = [
   { kind: 'atom', radius: 3 },
   { kind: 'grid', size: 4 },
   { kind: 'helix', radius: 2.5, height: 6, turns: 1.5 },
+  { kind: 'tube', path: [0, 3, 0, 10, 6, 0, 20, 3, 5], radius: 2 },
   { kind: 'points2d', points: new Float32Array([0, 0, 1, 1, -1, 2]), pixel: 0.1, depth: 0.2 },
 ];
 

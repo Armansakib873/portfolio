@@ -87,3 +87,62 @@ export function helix(
 export function helixAngle(t: number, turns: number): number {
   return t * turns * Math.PI * 2;
 }
+
+/**
+ * Tube of particles around a polyline (flat xyz list): the tunnel the swarm
+ * forms along the camera's flight path, so the visitor flies through it.
+ */
+export function tube(n: number, r: Rand, emit: Emit, path: number[], radius: number): void {
+  const pts: [number, number, number][] = [];
+  for (let i = 0; i + 2 < path.length; i += 3) pts.push([path[i]!, path[i + 1]!, path[i + 2]!]);
+  if (pts.length < 2) return;
+  // Cumulative segment lengths, to sample evenly along the path.
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) {
+    const [a, b] = [pts[i - 1]!, pts[i]!];
+    cum.push(cum[i - 1]! + Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]));
+  }
+  const total = cum[cum.length - 1]! || 1;
+  for (let k = 0; k < n; k++) {
+    const d = r() * total;
+    let i = 1;
+    while (i < cum.length - 1 && cum[i]! < d) i++;
+    const a = pts[i - 1]!;
+    const b = pts[i]!;
+    const seg = cum[i]! - cum[i - 1]! || 1;
+    const u = (d - cum[i - 1]!) / seg;
+    // Tangent and a perpendicular frame (N, B) around it.
+    let tx = b[0] - a[0],
+      ty = b[1] - a[1],
+      tz = b[2] - a[2];
+    const tl = Math.hypot(tx, ty, tz) || 1;
+    tx /= tl;
+    ty /= tl;
+    tz /= tl;
+    // N = T × up (fall back to X if T is vertical), B = T × N.
+    let nx = -tz,
+      ny = 0,
+      nz = tx;
+    const nl = Math.hypot(nx, ny, nz);
+    if (nl < 1e-4) {
+      nx = 1;
+      ny = 0;
+      nz = 0;
+    } else {
+      nx /= nl;
+      nz /= nl;
+    }
+    const bx = ty * nz - tz * ny,
+      by = tz * nx - tx * nz,
+      bz = tx * ny - ty * nx;
+    const ang = r() * Math.PI * 2;
+    const rad = radius * (0.75 + r() * 0.5);
+    const c = Math.cos(ang) * rad;
+    const s = Math.sin(ang) * rad;
+    emit(
+      a[0] + (b[0] - a[0]) * u + nx * c + bx * s,
+      a[1] + (b[1] - a[1]) * u + ny * c + by * s,
+      a[2] + (b[2] - a[2]) * u + nz * c + bz * s,
+    );
+  }
+}

@@ -163,6 +163,8 @@ export function CameraRig() {
       tmp.copy(base.current).sub(look.current);
       tmp.applyAxisAngle(camera.up, orbit.current);
       camera.position.copy(look.current).add(tmp).add(parallax.current);
+      // Scroll pull: the camera leans a little along with the swarm.
+      camera.position.addScaledVector(flight.pull, 0.25);
     }
 
     // Shake by jittering the look target (not the position, so the pose never drifts).

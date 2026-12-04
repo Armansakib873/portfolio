@@ -15,6 +15,7 @@ import {
 } from 'three';
 import { CORE_POSITION, emitPulse, onPulse } from '../events';
 import { useTuning } from '../tuning';
+import { CORE_VEC, coreDim } from './coreDim';
 
 const CYAN = '#4debff';
 const HEX_COUNT = 24;
@@ -54,13 +55,16 @@ export function Core() {
     mesh.instanceMatrix.needsUpdate = true;
   }, []);
 
-  useFrame((_, dt) => {
+  useFrame(({ camera }, dt) => {
     // Exponential decay: the pulse flares instantly and fades in ~1 s.
     pulse.current *= Math.exp(-dt * 3);
     const p = pulse.current;
-    const base = useTuning.getState().coreEmissive;
+    // Away from the hub the core steps back: dimmer, so it never competes with
+    // the station in front of the camera.
+    const dim = coreDim(camera.position.distanceTo(CORE_VEC));
+    const base = useTuning.getState().coreEmissive * dim;
     if (inner.current) inner.current.emissiveIntensity = base * (1 + p * 2.5);
-    if (light.current) light.current.intensity = 60 * (1 + p * 1.5);
+    if (light.current) light.current.intensity = 60 * dim * (1 + p * 1.5);
     if (shell.current) {
       shell.current.rotation.y += dt * 0.25;
       shell.current.rotation.x += dt * 0.1;

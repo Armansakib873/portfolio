@@ -1,7 +1,7 @@
 /**
  * Project build sequence (plan 6.4), driven by `projects.ts`:
- *   heading here  → hero swarm streams over as a loose reservoir cloud
- *   disassemble   → the previous object loosens into a cloud
+ *   (arrival)     → the tunnel particles that carried the visitor are the material
+ *   disassemble   → they loosen into a cloud
  *   reach         → new target shape loaded, build line at the bottom, arms reach
  *   build         → build line rises 0 → 1, particles flow tip → surface
  *   retract/idle  → flash, HUD card, arms fold away
@@ -13,6 +13,7 @@ import { useEffect } from 'react';
 import { Vector3 } from 'three';
 import { prefersReducedMotion } from '../../lib/device';
 import { useWorld } from '../../state/useWorld';
+import { stationFacing } from '../layout';
 import { swarm, useSwarmReady } from '../particles/swarmHandle';
 import { assemblyBus } from './bus';
 import { buildCenter, projectShape } from './projectShapes';
@@ -28,30 +29,14 @@ export function useBuildController(): void {
   const ready = useSwarmReady((s) => s.ready);
   const mode = useWorld((s) => s.state.mode);
   const station = useWorld((s) => s.state.station);
-  const target = useWorld((s) => s.state.target);
   const slug = useWorld((s) => s.state.slug);
   const index = useAssembly((s) => s.index);
   const at = (mode === 'idle' || mode === 'detail') && station === 'assembly';
-  const heading = mode === 'transit' && target === 'assembly';
 
   // Deep links and the detail panel pick the project.
   useEffect(() => {
     if (slug) useAssembly.getState().setIndex(indexOfSlug(slug));
   }, [slug]);
-
-  // On the way here: stream the hero swarm over as a loose cloud.
-  useEffect(() => {
-    const rt = swarm.current;
-    if (!ready || !rt || !heading) return;
-    const c = buildCenter();
-    rt.setBuild('hero', 1);
-    void rt.morphGroup(
-      'hero',
-      { key: 'assembly-reservoir', spec: { kind: 'cloud', radius: 3.5 }, offset: c },
-      2,
-    );
-    rt.assembleGroup('hero', 0.6, 1);
-  }, [ready, heading]);
 
   // Build whenever we're here and the project changes.
   useEffect(() => {
@@ -69,6 +54,8 @@ export function useBuildController(): void {
       const ps = await projectShape(projectAt(index));
       if (cancelled) return;
       bus.center.set(...buildCenter());
+      // Text shapes (e.g. "CV") must face the camera, not show their edge.
+      rt.setAngle('hero', stationFacing('assembly'));
       bus.radius = ps.radius;
       bus.halfHeight = ps.halfHeight;
 

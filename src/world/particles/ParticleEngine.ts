@@ -30,6 +30,8 @@ export interface SimParams {
   groups: GroupParams[];
   /** Arm-tip positions that feed the build (always 3). */
   emitters: Vector3[];
+  /** Scroll pull offset for the hero group (world units). */
+  pull: Vector3;
   stagger: number;
   spring: number;
   baseDamping: number;

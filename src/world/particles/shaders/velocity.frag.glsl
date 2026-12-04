@@ -19,6 +19,7 @@ uniform vec2 uBoundsY[MAX_GROUPS];    // shape height range, for a bottom-up swe
 uniform vec3 uGroupCenter[MAX_GROUPS];
 uniform float uBuild[MAX_GROUPS];     // build progress, 1 = no gating
 uniform vec3 uEmitters[3];            // robotic arm tool tips
+uniform vec3 uPull;                   // scroll pull (hero group only)
 
 uniform float uStagger;
 uniform float uSpring;        // spring stiffness k
@@ -63,6 +64,10 @@ void main() {
   m = m * m * (3.0 - 2.0 * m);
   vec3 target = mix(texture2D(tTargetA, vUv).xyz, tb, m);
   target = spinY(target, center, uTime * uSpin[g] + uAngle[g]);
+
+  // Scroll pull: the hero swarm leans toward the next station, unevenly
+  // (by seed) so it stretches into a stream rather than sliding as a block.
+  if (g == 1) target += uPull * (0.35 + seed);
 
   // Nano-build gate: the shape "prints" bottom to top. Particles well above
   // the build line wait in the reservoir (the cloud snapshot taken when the

@@ -14,19 +14,21 @@ import type { TimelineEntry } from '../../content/schema';
 import { angleDelta } from '../../lib/ik';
 import { prefersReducedMotion } from '../../lib/device';
 import { STATIONS, type Vec3 } from '../layout';
+import { Stage } from '../Stage';
 import { swarm } from '../particles/swarmHandle';
 import type { ShapeRequest } from '../particles/SwarmRuntime';
 import { helixAngle } from '../particles/targets/procedural';
 import { useStationItems } from '../stationItems';
-import { useHereOrHeading, useStationHero } from '../useStationHero';
+import { useArrivedAt, useStationHero } from '../useStationHero';
 
 const [AX, , AZ] = STATIONS.archive.position;
 const CENTER: Vec3 = [AX, 4.2, AZ];
 const R = 2.6;
 const HEIGHT = 6;
 const TURNS = 1.5;
-/** World angle that faces the station camera (outward from the core). */
-const FACING = Math.atan2(AZ, AX);
+/** World angle (atan2(z, x) convention, like the nodes) pointing at the station camera. */
+const [CAMX, , CAMZ] = STATIONS.archive.camera.position;
+const FACING = Math.atan2(CAMZ - AZ, CAMX - AX);
 
 const HELIX: ShapeRequest = {
   key: 'archive-helix',
@@ -86,8 +88,9 @@ function Node({ i, active }: { i: number; active: boolean }) {
 
 export default function Archive() {
   const index = useStationItems((s) => s.index.archive);
-  const here = useHereOrHeading('archive');
-  useStationHero('archive', index, helixShape);
+  const here = useArrivedAt('archive');
+  // The helix turns itself (below), so no camera-facing rotation here.
+  useStationHero('archive', index, helixShape, { faceCamera: false });
   const group = useRef<Group>(null);
   const rot = useRef({ angle: 0 });
 
@@ -113,17 +116,19 @@ export default function Archive() {
   });
 
   return (
-    <group position={[...CENTER]}>
-      {/* Helix axis. */}
-      <mesh>
-        <cylinderGeometry args={[0.03, 0.03, HEIGHT + 0.8, 6]} />
-        <meshBasicMaterial color="#4debff" transparent opacity={0.35} toneMapped={false} />
-      </mesh>
-      <group ref={group}>
-        {timeline.map((t, i) => (
-          <Node key={t.id} i={i} active={i === index} />
-        ))}
+    <Stage station="archive">
+      <group position={[...CENTER]}>
+        {/* Helix axis. */}
+        <mesh>
+          <cylinderGeometry args={[0.03, 0.03, HEIGHT + 0.8, 6]} />
+          <meshBasicMaterial color="#4debff" transparent opacity={0.35} toneMapped={false} />
+        </mesh>
+        <group ref={group}>
+          {timeline.map((t, i) => (
+            <Node key={t.id} i={i} active={i === index} />
+          ))}
+        </group>
       </group>
-    </group>
+    </Stage>
   );
 }

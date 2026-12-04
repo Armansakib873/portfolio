@@ -107,6 +107,7 @@ export class SwarmRuntime {
     this.params = {
       groups: GROUP_IDS.map((id) => groups[id]),
       emitters: [FAR.clone(), FAR.clone(), FAR.clone()],
+      pull: new Vector3(),
       stagger: 0.8,
       spring: 9,
       baseDamping: 0.9,
@@ -168,6 +169,16 @@ export class SwarmRuntime {
   /** Build gate for a group (see GroupParams.build). */
   setBuild(id: GroupId, build: number): void {
     this.groups[id].build = build;
+  }
+
+  /** Hero-group lean toward the next station while scrolling. */
+  setPull(v: Vector3): void {
+    this.params.pull.copy(v);
+  }
+
+  /** Where the hero group currently is (its shape's center). */
+  get heroCenter(): Vector3 {
+    return this.groups.hero.center;
   }
 
   /** Arm-tip emitter positions (copied every frame by the assembly line). */

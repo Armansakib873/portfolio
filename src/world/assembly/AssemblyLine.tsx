@@ -7,18 +7,20 @@ import type { ThreeEvent } from '@react-three/fiber';
 import { useState } from 'react';
 import { navigateTo } from '../../app/router';
 import { useWorld } from '../../state/useWorld';
-import { STATIONS } from '../layout';
+import { CAM_SWING, STATIONS } from '../layout';
 import { swarm } from '../particles/swarmHandle';
 import { assemblyBus } from './bus';
 import { BUILD_HEIGHT } from './projectShapes';
+import { Stage } from '../Stage';
 import { RoboticArm } from './RoboticArm';
 import { projectAt, useAssembly } from './useAssembly';
 import { useBuildController } from './useBuildController';
 
 const ARM_RING = 4.9;
 const PLATFORM_TOP = 0.6;
-// Angles from the camera-facing direction: none blocks the front view.
-const ARM_ANGLES = [70, 180, 290].map((d) => (d * Math.PI) / 180);
+// Angles from the camera direction (outward, swung like the camera): none
+// blocks the front view or crowds the foreground.
+const ARM_ANGLES = [70, 180, 290].map((d) => (d * Math.PI) / 180 + CAM_SWING);
 
 function armBases(): [number, number, number][] {
   const [x, , z] = STATIONS.assembly.position;
@@ -68,9 +70,11 @@ export default function AssemblyLine() {
   const [x, , z] = STATIONS.assembly.position;
   return (
     <>
-      {BASES.map((b, i) => (
-        <RoboticArm key={i} index={i} base={b} />
-      ))}
+      <Stage station="assembly">
+        {BASES.map((b, i) => (
+          <RoboticArm key={i} index={i} base={b} />
+        ))}
+      </Stage>
       <mesh position={[x, BUILD_HEIGHT, z]} onPointerOver={over} onPointerOut={out} onClick={click}>
         <sphereGeometry args={[2.8, 16, 12]} />
         <meshBasicMaterial visible={false} />

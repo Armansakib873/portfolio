@@ -86,8 +86,8 @@ export function Hud() {
           {route.station === 'assembly'
             ? '← → SWITCH PROJECT · ENTER / CLICK TO EXPLORE · 1–5 STATIONS · ESC BACK'
             : route.station === 'core'
-              ? '1–5 · ← → · SCROLL TO NAVIGATE · ESC BACK'
-              : '← → SWITCH ITEM · 1–5 / SCROLL STATIONS · ESC BACK'}
+              ? '1–5 · ← → · SCROLL TO TRAVEL · ESC BACK'
+              : '← → SWITCH ITEM · SCROLL TO TRAVEL · 1–5 STATIONS · ESC BACK'}
           {route.station === 'core' ? ' · CLICK THE CORE / SPACE TO PULSE' : ''}
         </p>
         <div className="flex flex-wrap items-end justify-between gap-3">

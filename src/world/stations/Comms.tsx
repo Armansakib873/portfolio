@@ -9,6 +9,7 @@ import { useRef } from 'react';
 import type { Mesh } from 'three';
 import { channels, type Channel } from '../../content/contact';
 import { HeroHover } from '../HeroHover';
+import { Stage } from '../Stage';
 import { STATIONS, type Vec3 } from '../layout';
 import type { ShapeRequest } from '../particles/SwarmRuntime';
 import { rasterizeCanvas, rasterizeText, type Raster } from '../particles/targets/raster';
@@ -109,7 +110,9 @@ export default function Comms() {
   useStationHero('comms', index, channelShape);
   return (
     <>
-      <Pedestal />
+      <Stage station="comms">
+        <Pedestal />
+      </Stage>
       <HeroHover station="comms" position={CENTER} radius={2.6} />
     </>
   );

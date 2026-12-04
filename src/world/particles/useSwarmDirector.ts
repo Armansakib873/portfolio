@@ -2,8 +2,10 @@
  * Drives the swarm through the world's moments:
  * boot cloud → (world ready) compress into the core → (ENTER) burst out into
  * the Core Hall: name/role text, orbit ring around the core, ambient dust.
- * The hero group then follows the visitor: when a flight starts it streams
- * to the destination station and forms that station's shape.
+ * Flights: the hero swarm becomes a tunnel along the flight path and carries
+ * the visitor; at an outer station the station's own controller then builds
+ * its content from those particles. Away from the hub the core ring folds
+ * into the core so it never competes with the station in view.
  * Also routes core pulses into scene-wide shockwaves.
  */
 import { useEffect, type RefObject } from 'react';
@@ -13,8 +15,12 @@ import { useWorld } from '../../state/useWorld';
 import { onPulse } from '../events';
 import { AMBIENT_DUST, CORE_RING, CORE_SEED, heroIdentity } from './scenes';
 import type { SwarmRuntime } from './SwarmRuntime';
+import { tunnelShape } from './transitTunnel';
 
 const origin = new Vector3();
+/** Ambient dust: mostly held in place (high assemble = little turbulence), slow drift. */
+const DUST_ASSEMBLE = 0.3;
+const DUST_SPIN = 0.006;
 
 export function useSwarmDirector(
   runtime: RefObject<SwarmRuntime | null>,
@@ -22,8 +28,12 @@ export function useSwarmDirector(
   bootDone: boolean,
 ): void {
   const entered = useWorld((s) => s.state.mode !== 'boot');
-  // Where the visitor is heading (or is): the hero shape lives there.
-  const station = useWorld((s) => s.state.target ?? s.state.station);
+  const mode = useWorld((s) => s.state.mode);
+  const from = useWorld((s) => s.state.station);
+  const target = useWorld((s) => s.state.target);
+  // Where the visitor is heading (or is).
+  const dest = target ?? from;
+  const atCore = (mode === 'idle' || mode === 'detail') && from === 'core';
 
   // Boot: once the world is ready, pull the swarm into the core.
   useEffect(() => {
@@ -35,39 +45,52 @@ export function useSwarmDirector(
     rt.assembleGroup('hero', 1, fast ? 0.6 : 3);
     rt.assembleGroup('core', 1, fast ? 0.6 : 2.5);
     void rt.morphGroup('ambient', AMBIENT_DUST, 1);
-    rt.assembleGroup('ambient', 0.05, 2);
-    rt.setSpin('ambient', 0.02);
+    rt.assembleGroup('ambient', DUST_ASSEMBLE, 2);
+    rt.setSpin('ambient', DUST_SPIN);
   }, [runtime, ready, bootDone, entered]);
 
-  // Enter: the core ring and ambient dust settle once.
+  // Core ring: open at the hub, folded into the core everywhere else.
   useEffect(() => {
     const rt = runtime.current;
     if (!ready || !rt || !entered) return;
-    void rt.morphGroup('core', CORE_RING, 2);
     rt.assembleGroup('core', 1, 1);
-    rt.setSpin('core', 0.35);
+    if (dest === 'core') {
+      void rt.morphGroup('core', CORE_RING, 2);
+      rt.setSpin('core', 0.35);
+    } else {
+      void rt.morphGroup('core', CORE_SEED, 1.6);
+      rt.setSpin('core', 0);
+    }
     void rt.morphGroup('ambient', AMBIENT_DUST, 1);
-    rt.assembleGroup('ambient', 0.05, 2);
-    rt.setSpin('ambient', 0.02);
-  }, [runtime, ready, entered]);
+    rt.assembleGroup('ambient', DUST_ASSEMBLE, 2);
+    rt.setSpin('ambient', DUST_SPIN);
+  }, [runtime, ready, entered, dest]);
 
-  // Hero follows the visitor's destination; morph time ≈ flight time so the
-  // swarm streams across the hall alongside the camera.
+  // Flight: the hero swarm forms a tunnel along the camera's path.
   useEffect(() => {
     const rt = runtime.current;
-    if (!ready || !rt || !entered) return;
-    // Outer stations drive the hero themselves (see stations/* and assembly/*).
-    if (station !== 'core') return;
+    if (!ready || !rt || mode !== 'transit' || !target || prefersReducedMotion()) return;
+    rt.setBuild('hero', 1);
+    rt.setAngle('hero', 0);
+    rt.assembleGroup('hero', 1, 0.4);
+    void rt.morphGroup('hero', tunnelShape(from, target), 0.9);
+  }, [runtime, ready, mode, from, target]);
+
+  // Arrived at the core: name and role.
+  useEffect(() => {
+    const rt = runtime.current;
+    if (!ready || !rt || !atCore) return;
     let cancelled = false;
     rt.setBuild('hero', 1);
+    rt.setAngle('hero', 0);
     rt.assembleGroup('hero', 1, 1);
     void heroIdentity().then((identity) => {
-      if (!cancelled) void rt.morphGroup('hero', identity, 2.6);
+      if (!cancelled) void rt.morphGroup('hero', identity, 2.2);
     });
     return () => {
       cancelled = true;
     };
-  }, [runtime, ready, entered, station]);
+  }, [runtime, ready, atCore]);
 
   // Core pulse → a wide, slow shockwave that rolls through the whole hall.
   useEffect(

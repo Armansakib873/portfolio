@@ -11,8 +11,9 @@ export const MAX_GROUPS = 4;
 
 export const GROUP_FRACTIONS: Record<GroupId, number> = {
   core: 0.12,
-  hero: 0.58,
-  ambient: 0.3,
+  hero: 0.76,
+  // Kept small: background dust should be atmosphere, not clutter.
+  ambient: 0.12,
 };
 
 export interface Slice {

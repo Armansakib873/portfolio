@@ -29,11 +29,18 @@ export interface StationDef {
 
 const RING = 30;
 
-/** Camera sits outside the ring looking back toward the station, core in the background. */
+/**
+ * Camera sits outside the ring looking back at the station, swung ~34° to the
+ * side so the core is not directly behind the station's object (it read as a
+ * second, competing glow in the background).
+ */
+export const CAM_SWING = 0.6;
 function stationCamera(x: number, z: number): Waypoint {
   const len = Math.hypot(x, z) || 1;
-  const dx = x / len;
-  const dz = z / len;
+  const ox = x / len;
+  const oz = z / len;
+  const dx = ox * Math.cos(CAM_SWING) - oz * Math.sin(CAM_SWING);
+  const dz = ox * Math.sin(CAM_SWING) + oz * Math.cos(CAM_SWING);
   return {
     position: [x + dx * 14, 6, z + dz * 14],
     lookAt: [x - dx * 2, 1.5, z - dz * 2],
@@ -113,4 +120,14 @@ export function detailCamera(id: StationId, heroY = 4.2): Waypoint {
     lookAt,
     fov: 45,
   };
+}
+
+/**
+ * Y-rotation that turns a shape's local +Z (the face of text and icons)
+ * toward the station's camera. three's rotation.y = θ maps +Z to (sin θ, 0, cos θ).
+ */
+export function stationFacing(id: StationId): number {
+  const [sx, , sz] = STATIONS[id].position;
+  const [cx, , cz] = STATIONS[id].camera.position;
+  return Math.atan2(cx - sx, cz - sz);
 }

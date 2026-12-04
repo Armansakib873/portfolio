@@ -9,6 +9,7 @@ import { AdditiveBlending, DoubleSide, type MeshBasicMaterial } from 'three';
 import { skillGroups } from '../../content/skills';
 import type { SkillGroup } from '../../content/schema';
 import { HeroHover } from '../HeroHover';
+import { Stage } from '../Stage';
 import { STATIONS, type Vec3 } from '../layout';
 import type { ShapeRequest } from '../particles/SwarmRuntime';
 import { rasterizeText } from '../particles/targets/raster';
@@ -78,7 +79,9 @@ export default function Schematics() {
   useStationHero('schematics', index, skillShape);
   return (
     <>
-      <HoloTable />
+      <Stage station="schematics">
+        <HoloTable />
+      </Stage>
       <HeroHover station="schematics" position={CENTER} radius={2.8} />
     </>
   );

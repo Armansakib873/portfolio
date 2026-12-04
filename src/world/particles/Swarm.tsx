@@ -1,16 +1,46 @@
 /** Mounts the world's single particle swarm and wires input + the director. */
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef, useState } from 'react';
-import { FloatType, HalfFloatType } from 'three';
+import { FloatType, HalfFloatType, Vector3 } from 'three';
 import { TIER_SETTINGS } from '../../lib/device';
 import { useQuality } from '../../state/useQuality';
 import { useBoot } from '../bootState';
 import { useTuning } from '../tuning';
 import { BOOT_CLOUD } from './scenes';
 import { assemblyBus } from '../assembly/bus';
+import { flight, wheel } from '../flight';
+import { STATIONS } from '../layout';
+import { neighborStation } from '../useWorldInput';
+import { useWorld } from '../../state/useWorld';
 import { swarm, useSwarmReady } from './swarmHandle';
 import { SwarmRuntime } from './SwarmRuntime';
 import { useSwarmDirector } from './useSwarmDirector';
+
+/** How far (world units) the swarm leans toward the next station at full pull. */
+const PULL_DISTANCE = 7;
+const pullTmp = new Vector3();
+
+/**
+ * Scroll pull: decay the accumulated scroll when the wheel rests, and turn it
+ * into an offset from the hero swarm toward the next/previous station.
+ */
+function updatePull(rt: SwarmRuntime, dt: number): void {
+  if (performance.now() - wheel.last > wheel.HOLD_MS) wheel.acc *= Math.exp(-dt * 2);
+  const amount = Math.min(1, Math.abs(wheel.acc) / wheel.THRESHOLD);
+  const idle = useWorld.getState().state.mode === 'idle';
+  if (idle && amount > 0.002) {
+    const [x, , z] = STATIONS[neighborStation(wheel.acc > 0 ? 1 : -1)].position;
+    pullTmp
+      .set(x, 4, z)
+      .sub(rt.heroCenter)
+      .normalize()
+      .multiplyScalar(amount * PULL_DISTANCE);
+  } else {
+    pullTmp.set(0, 0, 0);
+  }
+  flight.pull.copy(pullTmp);
+  rt.setPull(pullTmp);
+}
 
 function sizeForTier(): number {
   const tier = useQuality.getState().tier;
@@ -98,6 +128,7 @@ export function Swarm() {
     const dt = Math.min(delta, 1 / 30);
     const h = state.size.height * state.viewport.dpr;
     rt.setEmitters(assemblyBus.emitters);
+    updatePull(rt, dt);
     rt.update(dt, state.clock.elapsedTime, state.camera, h, useTuning.getState());
     frames.current++;
     if (frames.current % 60 === 0) {
