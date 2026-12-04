@@ -15,15 +15,15 @@ export const timeline = [
     ],
   },
   {
-    id: 'labgenie',
+    id: 'shipped',
     kind: 'milestone',
-    title: 'Lab software in production use',
-    org: 'labGenie · LabINV · LabRoster',
-    place: 'GitHub',
-    start: '2026-01',
+    title: 'Web apps shipped',
+    org: 'MealCalPro · labGenie · BuildMyCV',
+    place: 'GitHub Pages',
+    start: '2026',
     end: null,
     points: [
-      'A suite of web tools for calculations, inventory and rosters, built from bench experience.',
+      'Live, installable web apps for mess management, lab calculations and reports, and CV building.',
     ],
   },
   {

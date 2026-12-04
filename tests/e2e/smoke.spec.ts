@@ -200,7 +200,7 @@ test('assembly line: arms build each project, switching and detail panel work', 
   await expect(stationLabel(page)).toHaveText('ASSEMBLY LINE', { timeout: 5000 });
 
   // Mid-build: arms working, beams on, card says BUILDING.
-  await expect(card(page)).toContainText('labGenie');
+  await expect(card(page)).toContainText('MealCalPro');
   await expect(card(page)).toContainText('BUILDING');
   await page.mouse.move(5, 5);
   await page.waitForTimeout(2200);
@@ -211,11 +211,11 @@ test('assembly line: arms build each project, switching and detail panel work', 
 
   // Arrow → next project; fast switching settles on the last one.
   await page.keyboard.press('ArrowRight');
-  await expect(card(page)).toContainText('LabINV');
+  await expect(card(page)).toContainText('labGenie');
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowLeft');
-  await expect(card(page)).toContainText('LabRoster');
+  await expect(card(page)).toContainText('BuildMyCV');
   await expect(card(page)).toContainText('BUILD COMPLETE', { timeout: 10_000 });
 
   // Explore → camera pushes in, panel opens, URL follows.
@@ -224,21 +224,21 @@ test('assembly line: arms build each project, switching and detail panel work', 
     .click();
   const panel = page.locator('.project-panel');
   await expect(panel).toBeVisible();
-  await expect(panel.getByRole('heading', { level: 2 })).toHaveText('LabRoster');
-  await expect(page).toHaveURL(/\/projects\/labroster$/);
+  await expect(panel.getByRole('heading', { level: 2 })).toHaveText('BuildMyCV');
+  await expect(page).toHaveURL(/\/projects\/buildmycv$/);
   await page.waitForTimeout(1600);
   await page.screenshot({ path: info.outputPath('detail.png') });
 
   // Next inside the panel updates URL and content.
   await panel.getByRole('button', { name: /Next/ }).click();
-  await expect(page).toHaveURL(/\/projects\/mealcalpro$/);
-  await expect(panel.getByRole('heading', { level: 2 })).toHaveText('MealCalPro');
+  await expect(page).toHaveURL(/\/projects\/labinv$/);
+  await expect(panel.getByRole('heading', { level: 2 })).toHaveText('LabINV');
 
   // Esc closes the panel back to the Assembly Line.
   await page.keyboard.press('Escape');
   await expect(panel).toHaveCount(0);
   await expect(page).toHaveURL(/\/assembly$/);
-  await expect(card(page)).toContainText('MealCalPro');
+  await expect(card(page)).toContainText('LabINV');
 
   expect(errors).toEqual([]);
 });
@@ -299,7 +299,7 @@ test('schematics, archive and comms show real content with item switching', asyn
   await page.waitForTimeout(2400);
   await page.screenshot({ path: info.outputPath('archive.png') });
   await stationCard(page).getByRole('button', { name: 'Next' }).click();
-  await expect(stationCard(page)).toContainText('labGenie · LabINV · LabRoster');
+  await expect(stationCard(page)).toContainText('MealCalPro · labGenie · BuildMyCV');
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('ArrowLeft');
   await expect(stationCard(page)).toContainText('Institute of Health Technology');

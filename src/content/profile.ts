@@ -18,6 +18,12 @@ export const profile = {
     github: 'https://github.com/Armansakib873',
     linkedin: 'https://www.linkedin.com/in/mdarmanhossain-a5204a199',
   },
+  headshot: {
+    src: '/media/arman-hossen.webp',
+    alt: 'Portrait of Md. Arman Hossen in a navy shirt',
+    width: 640,
+    height: 879,
+  },
   // GitHub Pages project site. Change when a custom domain is set up.
   siteUrl: 'https://armansakib873.github.io/portfolio',
 } satisfies Profile;

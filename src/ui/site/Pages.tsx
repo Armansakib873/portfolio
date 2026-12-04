@@ -5,8 +5,8 @@ import { projects } from '../../content/projects';
 import type { Project } from '../../content/schema';
 import { skillGroups } from '../../content/skills';
 import { timeline } from '../../content/timeline';
-import { withBase } from '../../app/routes';
 import { External, Link } from './Link';
+import { Picture } from './Picture';
 
 function Chips({ items, label }: { items: string[]; label: string }) {
   return (
@@ -24,13 +24,9 @@ function ProjectCard({ p, heading = 'h2' }: { p: Project; heading?: 'h2' | 'h3' 
   const H = heading;
   return (
     <li className="card flex flex-col gap-3">
-      <img
-        src={withBase(p.media.cover.src)}
-        alt={p.media.cover.alt}
-        width={1600}
-        height={900}
-        loading="lazy"
-        className="aspect-video w-full border border-graphite object-cover"
+      <Picture
+        media={p.media.cover}
+        className="aspect-video w-full border border-graphite object-cover object-top"
       />
       <p className="eyebrow">
         {p.code} · {p.year}
@@ -118,13 +114,16 @@ export function ProjectPage({ project: p }: { project: Project }) {
         </h1>
         <p className="text-lg text-ink">{p.tagline}</p>
       </header>
-      <img
-        src={withBase(p.media.cover.src)}
-        alt={p.media.cover.alt}
-        width={1600}
-        height={900}
-        className="aspect-video w-full border border-graphite object-cover"
-      />
+      <Picture media={p.media.cover} eager className="w-full border border-graphite" />
+      {p.media.gallery.length > 0 && (
+        <ul className="gallery" aria-label={`${p.title} screenshots`}>
+          {p.media.gallery.map((m) => (
+            <li key={m.src}>
+              <Picture media={m} className="border border-graphite" />
+            </li>
+          ))}
+        </ul>
+      )}
       <Chips items={p.stack} label="Stack" />
       <div className="grid gap-4 md:grid-cols-3">
         {(['problem', 'solution', 'result'] as const).map((k) => (
@@ -187,7 +186,10 @@ export function AboutPage() {
       <h1 id="h-about" className="page-title">
         About
       </h1>
-      <p className="max-w-2xl text-lg text-ink">{profile.bio}</p>
+      <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
+        {profile.headshot && <Picture media={profile.headshot} eager className="headshot" />}
+        <p className="max-w-2xl text-lg text-ink">{profile.bio}</p>
+      </div>
       <h2 className="section-title">Timeline</h2>
       <ol className="timeline flex flex-col gap-6">
         {timeline.map((t) => (

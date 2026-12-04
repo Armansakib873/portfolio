@@ -15,6 +15,7 @@ export interface Profile {
   availability: string;
   email: string;
   links: { github: string; linkedin: string };
+  headshot?: Media;
   /** Absolute origin used for canonical URLs, OG tags and the sitemap. */
   siteUrl: string;
 }
@@ -22,6 +23,9 @@ export interface Profile {
 export interface Media {
   src: string;
   alt: string;
+  /** Intrinsic size: reserves layout space (no shift while loading). */
+  width?: number;
+  height?: number;
 }
 
 export type BuildShape =

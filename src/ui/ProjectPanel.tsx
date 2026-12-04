@@ -43,13 +43,17 @@ export function ProjectPanel() {
         {p.title}
       </h2>
       <p className="text-ink/90">{p.tagline}</p>
-      <img
-        src={withBase(p.media.cover.src)}
-        alt={p.media.cover.alt}
-        width={1600}
-        height={900}
-        className="aspect-video w-full border border-graphite object-cover"
-      />
+      {[p.media.cover, ...p.media.gallery].map((m) => (
+        <img
+          key={m.src}
+          src={withBase(m.src)}
+          alt={m.alt}
+          width={m.width ?? 1600}
+          height={m.height ?? 900}
+          loading="lazy"
+          className={`w-full border border-graphite ${(m.height ?? 0) > (m.width ?? 1) ? 'mx-auto max-w-[60%]' : ''}`}
+        />
+      ))}
       <ul aria-label="Stack" className="flex flex-wrap gap-1.5">
         {p.stack.map((s) => (
           <li key={s} className="border border-core/40 px-2 py-0.5 font-mono text-[11px] text-core">
