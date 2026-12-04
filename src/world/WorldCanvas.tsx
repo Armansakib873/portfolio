@@ -5,7 +5,6 @@ import { TIER_SETTINGS } from '../lib/device';
 import { useQuality } from '../state/useQuality';
 import { bootLog } from '../ui/bootScreen';
 import { BootBenchmark } from './BootBenchmark';
-import { AssemblyLine } from './assembly/AssemblyLine';
 import { CameraReadout } from './CameraReadout';
 import { CameraRig } from './CameraRig';
 import { Environment } from './Environment';
@@ -22,6 +21,12 @@ import { StationLabels } from './StationLabels';
 // Dev-only tooling. The ternary on import.meta.env.DEV is statically removed in
 // production builds, so leva and the stats panel never reach the prod bundle.
 const DevTools = import.meta.env.DEV ? lazy(() => import('./DevTools')) : null;
+
+// Each station is its own chunk, loaded after the hub (plan 8.3).
+const AssemblyLine = lazy(() => import('./assembly/AssemblyLine'));
+const Schematics = lazy(() => import('./stations/Schematics'));
+const Archive = lazy(() => import('./stations/Archive'));
+const Comms = lazy(() => import('./stations/Comms'));
 
 let contextLosses = 0;
 
@@ -68,7 +73,12 @@ export function WorldCanvas() {
       <Core />
       <CoreGlow />
       <Placeholders />
-      <AssemblyLine />
+      <Suspense fallback={null}>
+        <AssemblyLine />
+        <Schematics />
+        <Archive />
+        <Comms />
+      </Suspense>
       <StationLabels />
       <WarpStreaks count={tier === 'low' ? 160 : 360} />
       <Swarm />

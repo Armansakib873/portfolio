@@ -38,3 +38,11 @@ describe('content', () => {
     expect(timeline.length).toBeLessThanOrEqual(8);
   });
 });
+
+describe('contact channels', async () => {
+  const { channels } = await import('../../src/content/contact');
+  it('have unique ids and usable links', () => {
+    expect(new Set(channels.map((c) => c.id)).size).toBe(channels.length);
+    for (const c of channels) expect(c.href).toMatch(/^(mailto:|https:\/\/)/);
+  });
+});

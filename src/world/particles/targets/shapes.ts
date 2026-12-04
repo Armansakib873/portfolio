@@ -4,6 +4,7 @@
  * plain math so it can be unit tested in Node.
  */
 import { mortonSort } from './morton';
+import { atom, grid, helix } from './procedural';
 import { rng } from './random';
 
 export type ShapeSpec =
@@ -12,6 +13,9 @@ export type ShapeSpec =
   | { kind: 'cube'; size: number }
   | { kind: 'torus'; radius: number; tube: number }
   | { kind: 'icosahedron'; radius: number }
+  | { kind: 'atom'; radius: number }
+  | { kind: 'grid'; size: number }
+  | { kind: 'helix'; radius: number; height: number; turns: number }
   /** 2D point set (x,y pairs in world units), e.g. rasterized text. */
   | { kind: 'points2d'; points: Float32Array; pixel: number; depth: number };
 
@@ -183,6 +187,15 @@ export function generate(req: TargetRequest): TargetResult {
       break;
     case 'icosahedron':
       icosahedron(count, r, emit, spec.radius);
+      break;
+    case 'atom':
+      atom(count, r, emit, spec.radius);
+      break;
+    case 'grid':
+      grid(count, r, emit, spec.size);
+      break;
+    case 'helix':
+      helix(count, r, emit, spec.radius, spec.height, spec.turns);
       break;
     case 'points2d':
       points2d(count, r, emit, spec.points, spec.pixel, spec.depth);

@@ -114,7 +114,7 @@ async function enterWorld(page: Page) {
   await expect.poll(() => frames(page), { timeout: 30_000 }).toBeGreaterThan(30);
 }
 
-test('every station is reachable by HUD, wheel, arrows and Esc', async ({ page }, info) => {
+test('every station is reachable by HUD, wheel and Esc', async ({ page }, info) => {
   const errors = trackErrors(page);
   await page.goto('./');
   await enterWorld(page);
@@ -141,8 +141,9 @@ test('every station is reachable by HUD, wheel, arrows and Esc', async ({ page }
   await expect(stationLabel(page)).toHaveText('SCHEMATICS', { timeout: 5000 });
   await expect(page).toHaveURL(/\/skills$/);
 
-  // Arrow → next station.
-  await page.keyboard.press('ArrowRight');
+  // Wheel again → next station (arrows switch items at content stations).
+  await page.mouse.move(640, 400);
+  await page.mouse.wheel(0, 120);
   await expect(stationLabel(page)).toHaveText('ARCHIVE', { timeout: 5000 });
   await expect(page).toHaveURL(/\/about$/);
 
@@ -264,5 +265,61 @@ test('simple mode can switch back to 3D', async ({ page }) => {
   await expect(page.locator('#world canvas')).toHaveCount(1, { timeout: 15_000 });
   await expect(stationLabel(page)).toHaveText('SCHEMATICS', { timeout: 15_000 });
   await expect(page.getByRole('button', { name: /switch to 3d/i })).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+const stationCard = (page: Page) => page.locator('.station-card');
+
+test('schematics, archive and comms show real content with item switching', async ({
+  page,
+}, info) => {
+  const errors = trackErrors(page);
+  await page.goto('./');
+  await enterWorld(page);
+
+  // SCHEMATICS: skill groups morph on ←/→.
+  await page.keyboard.press('3');
+  await expect(stationLabel(page)).toHaveText('SCHEMATICS', { timeout: 5000 });
+  await expect(stationCard(page).locator('h2')).toHaveText('Laboratory Medicine');
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(2200);
+  await page.screenshot({ path: info.outputPath('schematics.png') });
+  await page.keyboard.press('ArrowRight');
+  await expect(stationCard(page).locator('h2')).toHaveText('Lab Instruments');
+  await page.keyboard.press('ArrowRight');
+  await expect(stationCard(page)).toContainText('TypeScript');
+  await page.waitForTimeout(2400);
+  await page.screenshot({ path: info.outputPath('schematics-brackets.png') });
+
+  // ARCHIVE: helix timeline; ←/→ and the card's › button step entries.
+  await page.keyboard.press('4');
+  await expect(stationLabel(page)).toHaveText('ARCHIVE', { timeout: 5000 });
+  await expect(stationCard(page)).toContainText('Aurora Specialized Hospital');
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(2400);
+  await page.screenshot({ path: info.outputPath('archive.png') });
+  await stationCard(page).getByRole('button', { name: 'Next' }).click();
+  await expect(stationCard(page)).toContainText('labGenie · LabINV · LabRoster');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowLeft');
+  await expect(stationCard(page)).toContainText('Institute of Health Technology');
+
+  // COMMS: channel icons; TRANSMIT links are real.
+  await page.keyboard.press('5');
+  await expect(stationLabel(page)).toHaveText('COMMS', { timeout: 5000 });
+  await expect(stationCard(page).locator('h2')).toHaveText('Email');
+  await expect(stationCard(page).getByRole('link', { name: /Transmit/ })).toHaveAttribute(
+    'href',
+    /^mailto:/,
+  );
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(2200);
+  await page.screenshot({ path: info.outputPath('comms.png') });
+  await page.keyboard.press('ArrowRight');
+  await expect(stationCard(page).locator('h2')).toHaveText('GitHub');
+  const gh = stationCard(page).getByRole('link', { name: /Transmit/ });
+  await expect(gh).toHaveAttribute('href', 'https://github.com/Armansakib873');
+  await expect(gh).toHaveAttribute('target', '_blank');
+
   expect(errors).toEqual([]);
 });

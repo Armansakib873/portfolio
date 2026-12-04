@@ -13,7 +13,8 @@ uniform sampler2D tGroup;
 // Per-group state (see allocator.ts).
 uniform float uMorph[MAX_GROUPS];
 uniform float uAssemble[MAX_GROUPS];  // 0 = free cloud, 1 = locked to shape
-uniform float uSpin[MAX_GROUPS];      // target rotation around the group's Y axis
+uniform float uSpin[MAX_GROUPS];      // target rotation speed around the group's Y axis
+uniform float uAngle[MAX_GROUPS];     // plus a static rotation (e.g. the Archive helix)
 uniform vec2 uBoundsY[MAX_GROUPS];    // shape height range, for a bottom-up sweep
 uniform vec3 uGroupCenter[MAX_GROUPS];
 uniform float uBuild[MAX_GROUPS];     // build progress, 1 = no gating
@@ -61,7 +62,7 @@ void main() {
   float m = clamp(uMorph[g] * (1.0 + uStagger) - order * uStagger, 0.0, 1.0);
   m = m * m * (3.0 - 2.0 * m);
   vec3 target = mix(texture2D(tTargetA, vUv).xyz, tb, m);
-  target = spinY(target, center, uTime * uSpin[g]);
+  target = spinY(target, center, uTime * uSpin[g] + uAngle[g]);
 
   // Nano-build gate: the shape "prints" bottom to top. Particles well above
   // the build line wait in the reservoir (the cloud snapshot taken when the

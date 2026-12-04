@@ -14,6 +14,7 @@ import { useWorld } from '../state/useWorld';
 import { STATIONS, STATION_IDS } from '../world/layout';
 import { ProjectCard } from './ProjectCard';
 import { ProjectPanel } from './ProjectPanel';
+import { StationCard } from './StationCard';
 
 function Clock() {
   const [now, setNow] = useState(() => new Date());
@@ -66,6 +67,7 @@ export function Hud() {
       </div>
 
       <ProjectCard />
+      <StationCard />
       <ProjectPanel />
 
       {transit && (
@@ -80,7 +82,9 @@ export function Hud() {
         <p className="hidden text-center tracking-widest text-ink/40 md:block" aria-hidden="true">
           {route.station === 'assembly'
             ? '← → SWITCH PROJECT · ENTER / CLICK TO EXPLORE · 1–5 STATIONS · ESC BACK'
-            : '1–5 · ← → · SCROLL TO NAVIGATE · ESC BACK'}
+            : route.station === 'core'
+              ? '1–5 · ← → · SCROLL TO NAVIGATE · ESC BACK'
+              : '← → SWITCH ITEM · 1–5 / SCROLL STATIONS · ESC BACK'}
           {route.station === 'core' ? ' · CLICK THE CORE / SPACE TO PULSE' : ''}
         </p>
         <div className="flex flex-wrap items-end justify-between gap-3">

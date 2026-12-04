@@ -11,7 +11,7 @@ import { Vector3 } from 'three';
 import { prefersReducedMotion } from '../../lib/device';
 import { useWorld } from '../../state/useWorld';
 import { onPulse } from '../events';
-import { AMBIENT_DUST, CORE_RING, CORE_SEED, heroIdentity, stationHero } from './scenes';
+import { AMBIENT_DUST, CORE_RING, CORE_SEED, heroIdentity } from './scenes';
 import type { SwarmRuntime } from './SwarmRuntime';
 
 const origin = new Vector3();
@@ -56,18 +56,14 @@ export function useSwarmDirector(
   useEffect(() => {
     const rt = runtime.current;
     if (!ready || !rt || !entered) return;
-    // The Assembly Line drives the hero itself (build sequence).
-    if (station === 'assembly') return;
+    // Outer stations drive the hero themselves (see stations/* and assembly/*).
+    if (station !== 'core') return;
     let cancelled = false;
     rt.setBuild('hero', 1);
     rt.assembleGroup('hero', 1, 1);
-    if (station === 'core') {
-      void heroIdentity().then((identity) => {
-        if (!cancelled) void rt.morphGroup('hero', identity, 2.6);
-      });
-    } else {
-      void rt.morphGroup('hero', stationHero(station), 2.2);
-    }
+    void heroIdentity().then((identity) => {
+      if (!cancelled) void rt.morphGroup('hero', identity, 2.6);
+    });
     return () => {
       cancelled = true;
     };

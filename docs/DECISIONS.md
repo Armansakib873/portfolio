@@ -39,3 +39,7 @@ One dated line per non-obvious decision: what, why, alternatives rejected.
 - 2026-12-04: Project detail = FSM `detail` + camera push-in (`detailCamera`) that aims right of the object so the right-side panel never covers it.
 - 2026-12-04: Simple mode offers "Switch to 3D" (only when WebGL2 exists). Rendered after hydration via useSyncExternalStore, since the prerendered HTML can't know the device.
 - 2026-12-04: `test:e2e` passes the test directory explicitly; plain `playwright test` started reporting "No tests found" on this machine.
+- 2026-12-04: Content stations share one pattern: a zustand item index per station (`world/stationItems.ts`), `useStationHero` to morph the hero swarm to the selected item's shape, `HeroHover` for hover-explode, and a HUD `StationCard`. The core-hall director now only drives the hero at the core.
+- 2026-12-04: Archive helix turns via a per-group static `angle` uniform, applied to the particle targets and the node meshes together, so nodes stay on the particle strand while the helix rotates the selected entry to face the camera.
+- 2026-12-04: COMMS uses mailto + external links (plan default), with a copy-email button; no form backend. Icons are original and generic (envelope, `</>`, network graph); no brand logos.
+- 2026-12-04: Each station is a lazy chunk (1–3 KB gzip each) mounted under one Suspense in the canvas.

@@ -13,6 +13,8 @@ export interface GroupParams {
   morph: number;
   /** Target rotation speed around the group center's Y axis (rad/s). */
   spin: number;
+  /** Extra static rotation of the target around the group center's Y axis (rad). */
+  angle: number;
   center: Vector3;
   boundsY: [number, number];
   /**

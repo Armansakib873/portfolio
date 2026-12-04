@@ -11,6 +11,7 @@ import { openCurrentProject, stepProject } from './assembly/projectNav';
 import { emitPulse } from './events';
 import { input } from './flight';
 import { STATION_IDS } from './layout';
+import { isItemStation, useStationItems } from './stationItems';
 
 const WHEEL_DEBOUNCE_MS = 600;
 const WHEEL_MIN_DELTA = 30; // ignore tiny trackpad jitter
@@ -43,7 +44,9 @@ export function useWorldInput(): void {
         const atAssembly =
           state.station === 'assembly' && (state.mode === 'idle' || state.mode === 'detail');
         if (atAssembly) stepProject(dir);
-        else stepStation(dir);
+        else if (state.mode === 'idle' && isItemStation(state.station)) {
+          useStationItems.getState().step(state.station, dir);
+        } else stepStation(dir);
       } else if (
         e.key === 'Enter' &&
         state.station === 'assembly' &&

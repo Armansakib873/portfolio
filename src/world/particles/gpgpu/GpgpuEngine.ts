@@ -61,6 +61,7 @@ export class GpgpuEngine implements ParticleEngine {
   private readonly uMorph = fill(() => 1);
   private readonly uAssemble = fill(() => 0);
   private readonly uSpin = fill(() => 0);
+  private readonly uAngle = fill(() => 0);
   private readonly uBuild = fill(() => 1);
   private readonly uEmitters = [new Vector3(), new Vector3(), new Vector3()];
   private readonly uBoundsY = fill(() => new Vector2(0, 1));
@@ -112,6 +113,7 @@ export class GpgpuEngine implements ParticleEngine {
       uMorph: { value: this.uMorph },
       uAssemble: { value: this.uAssemble },
       uSpin: { value: this.uSpin },
+      uAngle: { value: this.uAngle },
       uBuild: { value: this.uBuild },
       uEmitters: { value: this.uEmitters },
       uBoundsY: { value: this.uBoundsY },
@@ -183,6 +185,7 @@ export class GpgpuEngine implements ParticleEngine {
       this.uMorph[i] = g.morph;
       this.uAssemble[i] = g.assemble;
       this.uSpin[i] = g.spin;
+      this.uAngle[i] = g.angle;
       this.uBuild[i] = g.build;
       this.uBoundsY[i]!.set(g.boundsY[0], g.boundsY[1]);
       this.uCenter[i]!.copy(g.center);

@@ -100,6 +100,7 @@ export class SwarmRuntime {
         center: new Vector3(...shapes[slice.id].offset),
         boundsY: pool.bounds[i]!,
         build: 1,
+        angle: 0,
       };
     });
     this.groups = groups;
@@ -157,6 +158,11 @@ export class SwarmRuntime {
 
   setSpin(id: GroupId, spin: number): void {
     this.groups[id].spin = spin;
+  }
+
+  /** Static rotation of a group's target shape around its center's Y axis. */
+  setAngle(id: GroupId, angle: number): void {
+    this.groups[id].angle = angle;
   }
 
   /** Build gate for a group (see GroupParams.build). */

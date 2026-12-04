@@ -35,7 +35,7 @@ function armBases(): [number, number, number][] {
 
 const BASES = armBases();
 
-export function AssemblyLine() {
+export default function AssemblyLine() {
   useBuildController();
   const [hovered, setHovered] = useState(false);
   const built = useAssembly((s) => s.built);
