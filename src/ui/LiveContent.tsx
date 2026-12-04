@@ -43,8 +43,9 @@ export function LiveContent() {
 
   return (
     <>
-      <Switch3D />
       <SiteContent route={route} onNavigate={navigateTo} />
+      {/* After the content in DOM order: "Skip to content" stays the first Tab stop. */}
+      <Switch3D />
     </>
   );
 }

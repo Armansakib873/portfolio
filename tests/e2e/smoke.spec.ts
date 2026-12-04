@@ -358,3 +358,60 @@ test('sound: silent until a gesture, toggle persists across reloads', async ({ p
 
   expect(errors).toEqual([]);
 });
+
+test.describe('accessibility', () => {
+  test('without WebGL the 2D site is served and fully usable', async ({ page }) => {
+    await page.addInitScript(() => {
+      // Simulate a browser with no WebGL2 at all.
+      delete (window as { WebGL2RenderingContext?: unknown }).WebGL2RenderingContext;
+      const orig = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (
+        this: HTMLCanvasElement,
+        type: string,
+        ...rest: unknown[]
+      ) {
+        if (type.startsWith('webgl')) return null;
+        return (orig as (...a: unknown[]) => unknown).call(this, type, ...rest);
+      } as typeof orig;
+    });
+    const errors = trackErrors(page);
+    await page.goto('./');
+    await expect(page.locator('html')).toHaveClass(/simple/);
+    await expect(page.locator('#world canvas')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /switch to 3d/i })).toHaveCount(0);
+    await page.getByRole('link', { name: 'View projects' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Projects');
+    expect(errors).toEqual([]);
+  });
+
+  test('2D site works by keyboard alone', async ({ page }) => {
+    await page.goto('./?mode=simple');
+    await page.keyboard.press('Tab');
+    await expect(page.locator(':focus')).toHaveText('Skip to content');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#main')).toBeFocused();
+    // Reach the Skills nav link and follow it.
+    await page.locator('nav[aria-label="Main"] a', { hasText: 'Skills' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Skills');
+    await expect(page).toHaveURL(/\/skills/);
+  });
+
+  test('3D mode: skip link first, focus never lands on hidden content', async ({ page }) => {
+    await page.goto('./');
+    await expect(page.locator('#boot-enter')).toBeVisible({ timeout: 40_000 });
+    // ENTER is auto-focused when ready; Skip 3D is the only control before it.
+    await expect(page.locator('#boot-enter')).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(page.locator(':focus')).toHaveText(/Skip 3D/);
+    await expect(page.locator(':focus')).toBeVisible();
+    await page.locator('#boot-enter').click();
+    await expect.poll(() => frames(page), { timeout: 30_000 }).toBeGreaterThan(30);
+    for (let i = 0; i < 14; i++) {
+      await page.keyboard.press('Tab');
+      // Wrapping to the browser toolbar (body) is fine; hidden 2D content is not.
+      const inHidden = await page.evaluate(() => !!document.activeElement?.closest('#root'));
+      expect(inHidden).toBe(false);
+    }
+  });
+});

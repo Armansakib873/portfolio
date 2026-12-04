@@ -11,6 +11,8 @@ export interface Profile {
   /** ≈ 80 words. */
   bio: string;
   location: string;
+  /** One line about what you're open to (contact page). */
+  availability: string;
   email: string;
   links: { github: string; linkedin: string };
   /** Absolute origin used for canonical URLs, OG tags and the sitemap. */

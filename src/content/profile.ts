@@ -12,6 +12,7 @@ export const profile = {
     'I work at the bench and write code for it. Every tool here started as a real problem in a real laboratory, and was built to make results faster, safer and paperless.',
   bio: 'Medical Technologist in Laboratory Medicine with experience across CAP-accredited and ISO-certified laboratories in Dhaka and Chattogram. I specialise in laboratory automation, quality control and digital transformation, and I write my own tools when the existing ones fall short. From QC calculators and reagent inventory to staff rosters, my projects replace paper registers and fragile spreadsheets with fast, reliable web apps built for the people at the bench.',
   location: 'Dhaka, Bangladesh',
+  availability: 'Open to laboratory, health-tech and software collaborations.',
   email: 'armanhossen873@gmail.com',
   links: {
     github: 'https://github.com/Armansakib873',

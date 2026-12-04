@@ -17,6 +17,9 @@
         } catch (e) {}
         var gl2 = typeof WebGL2RenderingContext !== 'undefined';
         var lowData = window.matchMedia && matchMedia('(prefers-reduced-data: reduce)').matches;
+        // ?mode=simple / ?mode=3d in the URL overrides the saved choice (not persisted).
+        var forced = /[?&]mode=(simple|3d)/.exec(location.search);
+        if (forced) saved = forced[1];
         var simple = !gl2 || saved === 'simple' || (!saved && lowData);
         d.classList.add(simple ? 'simple' : 'mode-3d');
       })();

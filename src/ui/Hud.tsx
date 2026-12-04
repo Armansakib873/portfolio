@@ -82,7 +82,7 @@ export function Hud() {
       )}
 
       <div className="flex flex-col gap-3">
-        <p className="hidden text-center tracking-widest text-ink/40 md:block" aria-hidden="true">
+        <p className="hidden text-center tracking-widest text-ink/70 md:block" aria-hidden="true">
           {route.station === 'assembly'
             ? '← → SWITCH PROJECT · ENTER / CLICK TO EXPLORE · 1–5 STATIONS · ESC BACK'
             : route.station === 'core'

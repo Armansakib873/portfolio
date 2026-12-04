@@ -9,7 +9,7 @@ const cover = (title: string): Media => ({
   alt: `Placeholder cover for ${title}`,
 });
 
-export const projects = [
+export const projects: Project[] = [
   {
     slug: 'labgenie',
     code: 'PROJ_01',
@@ -121,7 +121,7 @@ export const projects = [
     buildShape: { kind: 'text', text: 'CV' },
     accent: '#FF8A5B',
   },
-] satisfies Project[];
+];
 
 export function getProject(slug: string): Project | undefined {
   return projects.find((p) => p.slug === slug);

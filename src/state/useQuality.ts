@@ -26,6 +26,16 @@ function applyTier(t: Tier) {
 function applyModeClass(mode: ViewMode) {
   document.documentElement.classList.toggle('simple', mode === 'simple');
   document.documentElement.classList.toggle('mode-3d', mode === '3d');
+  // In 3D mode the 2D content is visually hidden; make it inert so keyboard
+  // focus never lands on invisible links. The HUD carries the same content.
+  const root = document.getElementById('root');
+  if (root) root.inert = mode === '3d';
+}
+
+/** ?mode=simple or ?mode=3d in the URL (one-off override, not persisted). */
+function forcedMode(): ViewMode | null {
+  const m = /[?&]mode=(simple|3d)/.exec(location.search);
+  return m ? (m[1] as ViewMode) : null;
 }
 
 export const useQuality = create<QualityStore>((set, get) => ({
@@ -37,7 +47,7 @@ export const useQuality = create<QualityStore>((set, get) => ({
     const caps = detectCapabilities();
     const saved = storage.get(KEYS.tier);
     const tier = isTier(saved) && caps.webgl2 ? saved : guessTier(caps);
-    const savedMode = storage.get(KEYS.mode);
+    const savedMode = forcedMode() ?? storage.get(KEYS.mode);
     const wants3d = savedMode ? savedMode === '3d' : !caps.reducedData;
     const mode: ViewMode = caps.webgl2 && tier !== 'fallback' && wants3d ? '3d' : 'simple';
     applyModeClass(mode);

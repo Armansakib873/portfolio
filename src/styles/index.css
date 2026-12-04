@@ -187,7 +187,8 @@ html.simple .skip-3d {
 /* Simple mode → back to the 3D world. Only rendered in simple mode. */
 .switch-3d {
   position: fixed;
-  top: max(0.75rem, env(safe-area-inset-top));
+  /* Bottom-right: clear of the sticky header nav. */
+  bottom: max(0.75rem, env(safe-area-inset-bottom));
   right: max(0.75rem, env(safe-area-inset-right));
   z-index: 30;
   padding: 0.55rem 1rem;
@@ -366,4 +367,141 @@ html.idle .standby {
   .card-swap {
     animation: none;
   }
+}
+
+/* ---- 2D site (simple mode, no-WebGL, prerendered pages) ---- */
+.site {
+  background:
+    radial-gradient(ellipse at 70% -10%, rgb(77 235 255 / 0.08), transparent 55%), var(--color-navy);
+}
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  border-bottom: 1px solid var(--color-graphite);
+  background: rgb(5 8 15 / 0.88);
+  backdrop-filter: blur(8px);
+}
+.wordmark {
+  font: 600 0.85rem var(--font-mono);
+  letter-spacing: 0.3em;
+  color: var(--color-core);
+}
+.site-link {
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-decoration-color: rgb(77 235 255 / 0.45);
+  text-underline-offset: 4px;
+}
+.site-link:hover,
+.site-link[aria-current='page'] {
+  color: var(--color-core);
+  text-decoration-color: var(--color-core);
+}
+.site nav .site-link {
+  text-decoration: none;
+}
+.page-title {
+  font: 600 clamp(2rem, 5vw, 3rem) / 1.1 var(--font-display);
+  color: #fff;
+}
+.section-title {
+  font: 600 0.95rem var(--font-display);
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--color-core);
+}
+.eyebrow {
+  font: 0.75rem var(--font-mono);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-core);
+}
+.card {
+  position: relative;
+  padding: 1.1rem;
+  border: 1px solid var(--color-graphite);
+  background: rgb(26 34 48 / 0.35);
+  transition: border-color 0.2s;
+}
+.card:hover,
+.card:focus-within {
+  border-color: rgb(77 235 255 / 0.5);
+}
+/* Whole project card clickable via its title link. */
+.stretched::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.chip {
+  border: 1px solid rgb(77 235 255 / 0.4);
+  padding: 0.1rem 0.5rem;
+  font: 0.75rem var(--font-mono);
+  color: var(--color-core);
+}
+.btn {
+  display: inline-block;
+  padding: 0.6rem 1.1rem;
+  border: 1px solid rgb(77 235 255 / 0.5);
+  font: 0.8rem var(--font-mono);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--color-ink);
+  text-decoration: none;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.btn:hover {
+  border-color: var(--color-core);
+  color: var(--color-core);
+}
+.btn-primary {
+  background: var(--color-core);
+  border-color: var(--color-core);
+  color: var(--color-navy);
+}
+.btn-primary:hover {
+  background: #7df3ff;
+  color: var(--color-navy);
+}
+.timeline {
+  border-left: 1px solid var(--color-graphite);
+  padding-left: 1.25rem;
+}
+.timeline-item {
+  position: relative;
+}
+.timeline-item::before {
+  content: '';
+  position: absolute;
+  left: calc(-1.25rem - 5px);
+  top: 0.3rem;
+  width: 9px;
+  height: 9px;
+  rotate: 45deg;
+  background: var(--color-core);
+}
+.timeline-item.kind-work::before {
+  background: var(--color-gold);
+}
+.timeline-item.kind-milestone::before {
+  background: #fff;
+}
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 50;
+  padding: 0.5rem 1rem;
+  background: var(--color-core);
+  color: var(--color-navy);
+  font: 0.8rem var(--font-mono);
+}
+.skip-link:focus {
+  top: 1rem;
+}
+main:focus {
+  outline: none;
 }
