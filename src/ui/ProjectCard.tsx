@@ -25,17 +25,20 @@ export function ProjectCard() {
           {built ? 'BUILD COMPLETE' : 'BUILDING…'}
         </span>
       </p>
-      <h2 id="project-card-title" className="font-display text-xl tracking-wider text-white">
-        {p.title}
-      </h2>
-      <p className="text-sm text-ink/80">{p.summary}</p>
-      <ul className="flex flex-wrap gap-1.5" aria-label="Stack">
-        {p.stack.map((s) => (
-          <li key={s} className="border border-core/40 px-1.5 py-0.5 text-[10px] text-core">
-            {s}
-          </li>
-        ))}
-      </ul>
+      {/* Keyed by project so the content re-animates on every switch. */}
+      <div key={p.slug} className="card-swap flex flex-col gap-2">
+        <h2 id="project-card-title" className="font-display text-xl tracking-wider text-white">
+          {p.title}
+        </h2>
+        <p className="text-sm text-ink/80">{p.summary}</p>
+        <ul className="flex flex-wrap gap-1.5" aria-label="Stack">
+          {p.stack.map((s) => (
+            <li key={s} className="border border-core/40 px-1.5 py-0.5 text-[10px] text-core">
+              {s}
+            </li>
+          ))}
+        </ul>
+      </div>
       <div className="mt-1 flex items-center gap-2">
         <button
           type="button"

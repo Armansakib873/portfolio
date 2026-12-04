@@ -63,6 +63,9 @@ export function Hud() {
           <p className="text-ink/60">
             <Clock />
           </p>
+          <p className="standby" aria-hidden="true">
+            ◉ STANDBY · AUTO-ORBIT
+          </p>
         </div>
       </div>
 

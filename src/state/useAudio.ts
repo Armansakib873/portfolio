@@ -2,8 +2,8 @@ import { create } from 'zustand';
 import { KEYS, storage } from '../lib/storage';
 
 /**
- * Audio preferences. The synth engine arrives in Phase 7; this store only
- * remembers the choice. Sound stays off until the first user gesture.
+ * Audio preferences (persisted). The engine (src/audio) follows this store;
+ * no AudioContext exists until the first user gesture sets `unlocked`.
  */
 interface AudioStore {
   soundOn: boolean;

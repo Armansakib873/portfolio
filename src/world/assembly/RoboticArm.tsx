@@ -76,6 +76,7 @@ export function RoboticArm({ index, base }: Props) {
     springStep(j.yaw, j.yaw.x + angleDelta(j.yaw.x, pose.yaw), OMEGA, step, MAX_SPEED);
     springStep(j.shoulder, pose.shoulder, OMEGA, step, MAX_SPEED);
     springStep(j.elbow, pose.elbow, OMEGA, step, MAX_SPEED);
+    bus.servo[index] = Math.abs(j.yaw.v) + Math.abs(j.shoulder.v) + Math.abs(j.elbow.v);
     if (yaw.current) yaw.current.rotation.y = j.yaw.x;
     if (shoulder.current) shoulder.current.rotation.z = j.shoulder.x;
     if (elbow.current) elbow.current.rotation.z = -j.elbow.x;

@@ -17,6 +17,8 @@ export const assemblyBus = {
   radius: 2,
   halfHeight: 2,
   emitters: [new Vector3(), new Vector3(), new Vector3()],
+  /** Joint speed of each arm (rad/s), drives the servo sound. */
+  servo: [0, 0, 0],
   /** Visitor is hovering the finished object. */
   hover: false,
 };

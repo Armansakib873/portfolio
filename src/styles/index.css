@@ -310,3 +310,60 @@ html.mode-3d .switch-3d {
   background: #ff8a5b;
   color: var(--color-navy);
 }
+
+/* ---- Phase 7 polish ---- */
+
+/* Idle: standby tag blinks in the HUD while the camera auto-orbits. */
+.standby {
+  color: var(--color-gold);
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+html.idle .standby {
+  opacity: 1;
+  animation: standby-blink 2.4s ease-in-out infinite;
+}
+@keyframes standby-blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* Buttons: light press feedback and a soft glow on hover/focus. */
+.hud button,
+.hud a,
+.card-btn {
+  transition:
+    transform 0.12s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s,
+    color 0.2s,
+    background 0.2s;
+}
+.hud button:hover,
+.card-btn:hover,
+.hud button:focus-visible {
+  box-shadow: 0 0 14px rgb(77 235 255 / 0.25);
+}
+.hud button:active,
+.card-btn:active {
+  transform: scale(0.96);
+}
+
+/* Card content re-animates when the selected item changes. */
+.card-swap {
+  animation: card-swap 0.35s ease-out;
+}
+@keyframes card-swap {
+  from {
+    opacity: 0;
+    filter: blur(3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.idle .standby,
+  .card-swap {
+    animation: none;
+  }
+}

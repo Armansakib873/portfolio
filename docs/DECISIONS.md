@@ -43,3 +43,6 @@ One dated line per non-obvious decision: what, why, alternatives rejected.
 - 2026-12-04: Archive helix turns via a per-group static `angle` uniform, applied to the particle targets and the node meshes together, so nodes stay on the particle strand while the helix rotates the selected entry to face the camera.
 - 2026-12-04: COMMS uses mailto + external links (plan default), with a copy-email button; no form backend. Icons are original and generic (envelope, `</>`, network graph); no brand logos.
 - 2026-12-04: Each station is a lazy chunk (1–3 KB gzip each) mounted under one Suspense in the canvas.
+- 2026-12-04: Audio is 100% WebAudio synthesis (`src/audio`): hum bed (detuned sines + LFO-filtered noise), servo bed (sawtooth following arm joint speed), and one-shots (pulse, whoosh, blip, chime). No audio files, so no `/public/audio/LICENSES.md` and no howler.
+- 2026-12-04: The AudioContext is created only inside a user gesture: the ENTER click or the SOUND toggle set `useAudio.unlocked`, and the bridge's zustand subscriber runs synchronously inside that click. The context then exists but stays silent unless sound is on. `data-audio` (locked/off/running) is exposed for tests.
+- 2026-12-04: Camera shake on pulse jitters the look target, not the position, so the resting pose never drifts. Disabled in reduced motion.

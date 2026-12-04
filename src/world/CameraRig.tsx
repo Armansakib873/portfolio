@@ -1,7 +1,8 @@
 /**
  * Camera rig (plan 6.5): arcing GSAP flights between station waypoints, damped
- * mouse parallax at rest and a slow idle orbit after 20 s without input.
- * Reduced motion: flights become a short fade-cut; no parallax or orbit.
+ * mouse parallax at rest, a slow idle orbit after 20 s without input and a
+ * short shake on core pulses. Reduced motion: flights become a short
+ * fade-cut; no parallax, orbit or shake.
  */
 import { useFrame, useThree } from '@react-three/fiber';
 import gsap from 'gsap';
@@ -10,6 +11,7 @@ import { CatmullRomCurve3, PerspectiveCamera, Vector3 } from 'three';
 import { prefersReducedMotion } from '../lib/device';
 import { arcMidpoint, flightDuration, type V3 } from '../lib/flightPath';
 import { useWorld } from '../state/useWorld';
+import { onPulse } from './events';
 import { flight, input } from './flight';
 import { detailCamera, STATIONS } from './layout';
 
@@ -125,7 +127,25 @@ export function CameraRig() {
     };
   }, [detail, mode, station]);
 
-  useFrame(({ camera, pointer }, dt) => {
+  // Core pulse → short camera shake (never in reduced motion).
+  const shake = useRef(0);
+  const idleShown = useRef(false);
+  useEffect(
+    () =>
+      onPulse((e) => {
+        if (!prefersReducedMotion()) shake.current = Math.min(1.5, shake.current + e.strength);
+      }),
+    [],
+  );
+
+  useFrame(({ camera, pointer, clock }, dt) => {
+    // HUD "standby" indicator while the idle orbit runs (class toggled on change only).
+    const idleNow = !flying.current && performance.now() - input.last > IDLE_MS;
+    if (idleNow !== idleShown.current) {
+      idleShown.current = idleNow;
+      document.documentElement.classList.toggle('idle', idleNow);
+    }
+
     if (!flying.current && !prefersReducedMotion()) {
       // Damped parallax: shift the camera slightly with the pointer.
       right.setFromMatrixColumn(camera.matrixWorld, 0);
@@ -144,7 +164,17 @@ export function CameraRig() {
       tmp.applyAxisAngle(camera.up, orbit.current);
       camera.position.copy(look.current).add(tmp).add(parallax.current);
     }
-    camera.lookAt(look.current);
+
+    // Shake by jittering the look target (not the position, so the pose never drifts).
+    shake.current *= Math.exp(-dt * 4);
+    if (shake.current > 0.01) {
+      const t = clock.elapsedTime;
+      const k = shake.current * 0.14;
+      tmp.set(Math.sin(t * 47) * k, Math.sin(t * 53 + 1) * k, Math.sin(t * 61 + 2) * k);
+      camera.lookAt(tmp.add(look.current));
+    } else {
+      camera.lookAt(look.current);
+    }
   });
 
   return null;

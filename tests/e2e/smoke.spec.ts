@@ -323,3 +323,38 @@ test('schematics, archive and comms show real content with item switching', asyn
 
   expect(errors).toEqual([]);
 });
+
+const audioState = (page: Page) =>
+  page.evaluate(() => document.documentElement.dataset.audio ?? 'none');
+
+test('sound: silent until a gesture, toggle persists across reloads', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('./');
+  // World is loaded and waiting at the boot screen: no AudioContext yet.
+  await expect(page.locator('#boot-enter')).toBeVisible({ timeout: 40_000 });
+  expect(await audioState(page)).toBe('locked');
+
+  // ENTER is a gesture: context exists, but sound is off by default.
+  await enterWorld(page);
+  await expect.poll(() => audioState(page)).toBe('off');
+
+  await page.getByRole('button', { name: /Sound: Off/ }).click();
+  await expect.poll(() => audioState(page)).toBe('running');
+  // Exercise the voices: pulse, transit whoosh, item blip. Blur first: Space on
+  // the still-focused Sound button would (correctly) toggle it back off.
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.keyboard.press('Space');
+  await page.keyboard.press('5');
+  await expect(stationLabel(page)).toHaveText('COMMS', { timeout: 5000 });
+  await page.keyboard.press('ArrowRight');
+
+  // Reload: preference remembered, but still no sound before the next gesture.
+  await page.reload();
+  await expect(page.locator('#boot-enter')).toBeVisible({ timeout: 40_000 });
+  expect(await audioState(page)).toBe('locked');
+  await enterWorld(page);
+  await expect.poll(() => audioState(page)).toBe('running');
+  await expect(page.getByRole('button', { name: /Sound: On/ })).toBeVisible();
+
+  expect(errors).toEqual([]);
+});

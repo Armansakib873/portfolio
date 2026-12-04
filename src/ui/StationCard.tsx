@@ -30,11 +30,14 @@ function Frame({
   const step = useStationItems((s) => s.step);
   return (
     <section className="station-card pointer-events-auto" aria-labelledby="station-card-title">
-      <p className="font-mono text-[11px] tracking-widest text-core">{meta}</p>
-      <h2 id="station-card-title" className="font-display text-xl tracking-wider text-white">
-        {heading}
-      </h2>
-      {children}
+      {/* Keyed by item so the content re-animates on every switch. */}
+      <div key={`${station}-${index}`} className="card-swap flex flex-col gap-2">
+        <p className="font-mono text-[11px] tracking-widest text-core">{meta}</p>
+        <h2 id="station-card-title" className="font-display text-xl tracking-wider text-white">
+          {heading}
+        </h2>
+        {children}
+      </div>
       <div className="mt-1 flex items-center gap-2">
         <button
           type="button"
